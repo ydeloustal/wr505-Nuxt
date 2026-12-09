@@ -17,7 +17,8 @@ const ids = computed(() => parseCompareIds(rawIds.value))
 /**
  * Réécrit l'URL sous sa forme canonique (`?ids=1,2,3`, identifiants valides, sans doublon, 3 au
  * plus) sans ajouter d'entrée d'historique. Sans paramètre `ids`, la page part de la sélection
- * en cours (cookie), ce qui permet au lien « Comparer » de rester simple.
+ * en cours (cookie) ; `?ids=` vide est en revanche un choix explicite (dernier produit retiré) et
+ * affiche l'état vide.
  */
 const normalizeUrl = () => {
   const { ids: _ignored, ...rest } = route.query
@@ -30,7 +31,7 @@ const normalizeUrl = () => {
   const canonical = toCompareParam(ids.value)
   if (rawIds.value === canonical) return
 
-  return navigateTo({ query: canonical ? { ...rest, ids: canonical } : rest }, { replace: true })
+  return navigateTo({ query: { ...rest, ids: canonical } }, { replace: true })
 }
 
 await normalizeUrl()
@@ -86,7 +87,7 @@ const copyLink = async () => {
 const removeProduct = (id: number) => {
   const next = ids.value.filter(current => current !== id)
   const { ids: _ignored, ...rest } = route.query
-  return navigateTo({ query: next.length ? { ...rest, ids: toCompareParam(next) } : rest })
+  return navigateTo({ query: { ...rest, ids: toCompareParam(next) } })
 }
 
 useSeoMeta({
@@ -125,7 +126,8 @@ useSeoMeta({
 
     <template v-else>
       <div v-if="differsFromSelection" class="notice">
-        <p>Ce lien ne contient pas les mêmes produits que votre sélection en cours.</p>
+        <p v-if="selectedIds.length">Ce lien ne contient pas les mêmes produits que votre sélection en cours.</p>
+        <p v-else>Ces produits ne sont pas dans votre sélection.</p>
         <button type="button" class="btn ghost" @click="adoptSelection">Remplacer ma sélection par celle-ci</button>
       </div>
 
