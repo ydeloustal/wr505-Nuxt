@@ -35,6 +35,24 @@ export type ProductSummary = Pick<
   'id' | 'title' | 'price' | 'rating' | 'discountPercentage' | 'category' | 'thumbnail' | 'stock'
 >
 
+/** Champs affichés dans le tableau du comparateur (`/comparer`). */
+export type CompareProduct = Pick<
+  Product,
+  | 'id'
+  | 'title'
+  | 'price'
+  | 'discountPercentage'
+  | 'rating'
+  | 'stock'
+  | 'category'
+  | 'brand'
+  | 'thumbnail'
+  | 'availabilityStatus'
+  | 'warrantyInformation'
+  | 'shippingInformation'
+  | 'returnPolicy'
+>
+
 export interface ProductsResponse<T = Product> {
   products: T[]
   total: number

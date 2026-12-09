@@ -30,6 +30,13 @@ export const parseCompareIds = (raw: unknown, max = COMPARE_MAX): number[] => {
   return ids.slice(0, max)
 }
 
+/** Valeur canonique du paramètre d'URL `ids` : identifiants séparés par des virgules. */
+export const toCompareParam = (ids: number[]): string => ids.join(',')
+
+/** Deux sélections contiennent-elles les mêmes produits ? L'ordre n'est pas pris en compte. */
+export const isSameSelection = (a: number[], b: number[]): boolean =>
+  a.length === b.length && a.every(id => b.includes(id))
+
 /**
  * Ajoute `id` à la sélection s'il n'y est pas, le retire s'il y est déjà. Quand la sélection est
  * pleine, elle est renvoyée telle quelle avec le statut `full` pour que l'interface puisse annoncer
