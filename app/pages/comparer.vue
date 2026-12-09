@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { CompareProduct } from '~~/types/dummyjson'
 import { isSameSelection, parseCompareIds, toCompareParam } from '~~/utils/compare'
-import { formatPrice } from '~~/utils/format'
 
 const route = useRoute()
 const { ids: selectedIds, replace: replaceSelection } = useCompare()
@@ -83,6 +82,13 @@ const copyLink = async () => {
   }
 }
 
+// Retirer un produit ne touche qu'à l'URL : la sélection du cookie n'est modifiée que sur demande.
+const removeProduct = (id: number) => {
+  const next = ids.value.filter(current => current !== id)
+  const { ids: _ignored, ...rest } = route.query
+  return navigateTo({ query: next.length ? { ...rest, ids: toCompareParam(next) } : rest })
+}
+
 useSeoMeta({
   title: 'Comparer des produits | ChampaShop',
   description: 'Comparez jusqu’à trois produits ChampaShop : prix, note, stock et conditions de livraison.',
@@ -131,18 +137,17 @@ useSeoMeta({
 
       <p v-if="isLoading" class="loading" role="status">Chargement des produits…</p>
 
-      <ul v-else-if="products.length" class="product-list">
-        <li v-for="product in products" :key="product.id">
-          <NuxtLink :to="{ name: 'produits-id', params: { id: product.id } }">{{ product.title }}</NuxtLink>
-          <span>{{ formatPrice(product.price) }}</span>
-        </li>
-      </ul>
+      <CompareTable v-else-if="products.length" :products="products" @remove="removeProduct" />
     </template>
   </main>
 </template>
 
 <style scoped>
 .compare-page {
+  /* Élément flex de .shell : sans min-width: 0, la largeur minimale du tableau élargirait la page
+     au lieu de rester dans sa zone de défilement horizontal. */
+  width: 100%;
+  min-width: 0;
   max-width: 1180px;
   margin: 0 auto;
   padding: 0 1.5rem 6rem;
@@ -226,20 +231,6 @@ useSeoMeta({
 .loading {
   margin: 2rem 0;
   color: var(--color-muted);
-}
-
-.product-list {
-  list-style: none;
-  margin: 1.5rem 0 0;
-  padding: 0;
-}
-
-.product-list li {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.9rem 0;
-  border-bottom: 1px solid var(--color-border);
 }
 
 .empty-state {
