@@ -28,6 +28,16 @@ interface RowDefinition {
 
 const MISSING = '—'
 
+const formatNumber = (value: number): string => String(Math.round(value * 100) / 100).replace('.', ',')
+
+/** « 15,14 × 13,08 × 22,99 cm », ou un tiret si l'API ne fournit pas de dimensions exploitables. */
+export const formatDimensions = (dimensions: CompareProduct['dimensions'] | undefined): string => {
+  if (!dimensions) return MISSING
+  const { width, height, depth } = dimensions
+  if (![width, height, depth].every(value => typeof value === 'number' && Number.isFinite(value))) return MISSING
+  return `${formatNumber(width)} × ${formatNumber(height)} × ${formatNumber(depth)} cm`
+}
+
 const ROWS: RowDefinition[] = [
   {
     key: 'price',
@@ -46,17 +56,19 @@ const ROWS: RowDefinition[] = [
     text: product => `${product.rating.toFixed(1).replace('.', ',')} / 5`,
     best: { rule: 'max', label: 'Meilleure note', score: product => product.rating },
   },
+  { key: 'availability', label: 'Disponibilité', text: product => product.availabilityStatus || MISSING },
   {
     key: 'stock',
     label: 'Stock',
     text: product => (product.stock > 0 ? `${product.stock} en stock` : 'Rupture de stock'),
     best: { rule: 'max', label: 'Stock le plus élevé', score: product => product.stock },
   },
-  { key: 'category', label: 'Catégorie', text: product => product.category },
   { key: 'brand', label: 'Marque', text: product => product.brand || MISSING },
-  { key: 'availability', label: 'Disponibilité', text: product => product.availabilityStatus || MISSING },
-  { key: 'shipping', label: 'Livraison', text: product => product.shippingInformation || MISSING },
+  { key: 'category', label: 'Catégorie', text: product => product.category },
+  { key: 'weight', label: 'Poids', text: product => (product.weight ? `${formatNumber(product.weight)} kg` : MISSING) },
+  { key: 'dimensions', label: 'Dimensions (l × h × p)', text: product => formatDimensions(product.dimensions) },
   { key: 'warranty', label: 'Garantie', text: product => product.warrantyInformation || MISSING },
+  { key: 'shipping', label: 'Livraison', text: product => product.shippingInformation || MISSING },
   { key: 'returns', label: 'Retour', text: product => product.returnPolicy || MISSING },
 ]
 
