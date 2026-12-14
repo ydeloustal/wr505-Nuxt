@@ -1,4 +1,4 @@
-import { parseRecentlyViewed, recordView } from '~~/utils/recentlyViewed'
+import { parseRecentlyViewedCookie, pushRecentlyViewed } from '~~/utils/recentlyViewed'
 
 const RECENTLY_VIEWED_COOKIE_MAX_AGE = 60 * 60 * 24 * 30
 
@@ -9,10 +9,13 @@ export const useRecentlyViewed = () => {
     sameSite: 'lax',
   })
 
-  const ids = computed(() => parseRecentlyViewed(cookie.value))
+  // Cookie corrompu ou modifié à la main : ignoré et réinitialisé, la page ne plante jamais.
+  if (cookie.value !== null && parseRecentlyViewedCookie(cookie.value).length === 0) cookie.value = null
+
+  const ids = computed(() => parseRecentlyViewedCookie(cookie.value))
 
   const record = (id: number) => {
-    cookie.value = recordView(ids.value, id).join(',')
+    cookie.value = pushRecentlyViewed(ids.value, id).join(',')
   }
 
   const clear = () => {
