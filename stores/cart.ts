@@ -1,17 +1,15 @@
 import { defineStore } from 'pinia'
 import { useAuthStore } from '~~/stores/auth'
-import { mergeCartItems } from '~~/utils/cart'
+import type { CartItem } from '~~/types/cart'
+import type { UserCartsResponse } from '~~/types/dummyjson'
+import { type CartProductInfo, countAddedFromAccount, describeMerge, mergeCarts, toCartItem } from '~~/utils/cart'
 import { computeCart, type CartLine } from '~~/utils/promotions'
 
-export interface CartItem {
-  productId: number
-  title: string
-  thumbnail?: string
-  category: string
-  unitPriceCents: number
-  quantity: number
-  stock: number
-}
+export type { CartItem }
+
+// Champs relus pour chaque produit à fusionner : les paniers DummyJSON n'ont ni catégorie (utile au
+// moteur de promotions) ni stock (utile au plafond).
+const PRODUCT_FIELDS = 'id,title,thumbnail,category,price,stock'
 
 interface PersistedCart {
   items: CartItem[]
@@ -77,26 +75,87 @@ export const useCartStore = defineStore('cart', () => {
     return bucketKey.value ? normalizeBucket(cookie.byUser[bucketKey.value]) : cookie.guest
   }
 
-  // À la connexion, le panier constitué en tant qu'invité est versé dans celui du compte (quantités
-  // cumulées, plafonnées au stock) puis vidé : il ne doit ni disparaître de l'écran, ni rester
-  // visible une fois déconnecté, ni être fusionné une seconde fois à la prochaine connexion.
+  const { public: { apiBase } } = useRuntimeConfig()
+
+  /** Écrit le panier du compte et vide le panier invité (il ne doit pas être refusionné). */
+  const writeAccountBucket = (key: string, merged: PersistedCart) => {
+    const cookie = normalizeCookie(cartCookie.value)
+    cartCookie.value = { guest: emptyBucket(), byUser: { ...cookie.byUser, [key]: merged } }
+  }
+
+  // Store créé alors que l'utilisateur est déjà connecté avec un panier invité en attente (rendu
+  // serveur) : fusion locale immédiate, avec le stock connu de chaque ligne.
   const adoptGuestCart = () => {
     const key = bucketKey.value
     const cookie = normalizeCookie(cartCookie.value)
     if (!key || !cookie.guest.items.length) return
 
     const account = normalizeBucket(cookie.byUser[key])
+    writeAccountBucket(key, {
+      items: mergeCarts(cookie.guest.items, account.items, {}),
+      promoCode: account.promoCode ?? cookie.guest.promoCode,
+    })
+  }
 
-    cartCookie.value = {
-      guest: emptyBucket(),
-      byUser: {
-        ...cookie.byUser,
-        [key]: {
-          items: mergeCartItems(account.items, cookie.guest.items),
-          promoCode: account.promoCode ?? cookie.guest.promoCode,
-        },
-      },
+  /** Panier enregistré côté DummyJSON (GET /carts/user/{id}), toutes ses lignes réunies. */
+  const fetchAccountCart = async (userId: number): Promise<Map<number, number>> => {
+    const response = await $fetch<UserCartsResponse>(`/carts/user/${userId}`, { baseURL: apiBase })
+    const quantities = new Map<number, number>()
+    for (const product of response.carts.flatMap(cart => cart.products)) {
+      quantities.set(product.id, Math.max(quantities.get(product.id) ?? 0, product.quantity))
     }
+    return quantities
+  }
+
+  /** Catégorie, prix et stock à jour, en parallèle ; un produit introuvable est ignoré. */
+  const fetchProducts = async (ids: number[]): Promise<CartProductInfo[]> => {
+    const results = await Promise.all(
+      ids.map(id =>
+        $fetch<CartProductInfo>(`/products/${id}`, { baseURL: apiBase, query: { select: PRODUCT_FIELDS } })
+          .catch(() => null),
+      ),
+    )
+    return results.filter((product): product is CartProductInfo => product !== null)
+  }
+
+  /**
+   * Connexion : fusionne le panier invité avec celui du compte (panier DummyJSON + panier déjà
+   * mémorisé pour ce compte sur ce navigateur). Plus grande quantité de chaque côté, plafonnée au
+   * stock relu à l'API ; un message annoncé résume ce que le compte a ajouté. Si l'API du panier
+   * échoue, la fusion se fait avec le seul panier mémorisé : l'utilisateur ne perd rien.
+   */
+  const mergeOnLogin = async (userId: number) => {
+    const key = String(userId)
+    const cookie = normalizeCookie(cartCookie.value)
+    const guest = cookie.guest
+    const remembered = normalizeBucket(cookie.byUser[key])
+
+    let accountItems = remembered.items
+    let stockById: Record<number, number> = {}
+
+    try {
+      const remote = await fetchAccountCart(userId)
+      const ids = [...new Set([...guest.items, ...remembered.items].map(item => item.productId).concat([...remote.keys()]))]
+      const products = await fetchProducts(ids)
+      stockById = Object.fromEntries(products.map(product => [product.id, product.stock]))
+
+      const remoteItems = products
+        .filter(product => remote.has(product.id))
+        .map(product => toCartItem(product, remote.get(product.id)!))
+      accountItems = mergeCarts(remembered.items, remoteItems, stockById)
+    }
+    catch {
+      // Panier distant indisponible : on garde la fusion locale.
+    }
+
+    // L'utilisateur a pu se déconnecter pendant les appels : ne rien écrire dans un autre panier.
+    if (bucketKey.value !== key) return
+
+    const merged = mergeCarts(guest.items, accountItems, stockById)
+    writeAccountBucket(key, { items: merged, promoCode: remembered.promoCode ?? guest.promoCode })
+    items.value = merged
+    promoCode.value = remembered.promoCode ?? guest.promoCode
+    mergeMessage.value = describeMerge(countAddedFromAccount(guest.items, merged))
   }
 
   // Couvre aussi le cas où le store est créé alors que l'utilisateur est déjà connecté.
@@ -105,6 +164,8 @@ export const useCartStore = defineStore('cart', () => {
   const items = ref<CartItem[]>(readActiveBucket().items)
   const promoCode = ref<string | undefined>(readActiveBucket().promoCode)
   const stockMessage = ref<string | null>(null)
+  // Résumé de la fusion annoncé par la région `aria-live` de l'application.
+  const mergeMessage = ref<string | null>(null)
 
   const persist = () => {
     const cookie = normalizeCookie(cartCookie.value)
@@ -117,12 +178,15 @@ export const useCartStore = defineStore('cart', () => {
 
   // Connexion / déconnexion : on recharge le panier du compte désormais actif au lieu de garder
   // affiché celui du compte précédent (ou du panier invité).
-  watch(bucketKey, () => {
-    adoptGuestCart()
+  watch(bucketKey, async (key, previous) => {
     const bucket = readActiveBucket()
     items.value = bucket.items
     promoCode.value = bucket.promoCode
     stockMessage.value = null
+    mergeMessage.value = null
+
+    // Invité → connecté : fusion avec le panier du compte.
+    if (key && !previous && auth.user) await mergeOnLogin(auth.user.id)
   })
 
   const summary = computed(() => computeCart(toCartLines(items.value), promoCode.value))
@@ -211,6 +275,7 @@ export const useCartStore = defineStore('cart', () => {
     items,
     promoCode,
     stockMessage,
+    mergeMessage,
     summary,
     itemCount,
     addItem,

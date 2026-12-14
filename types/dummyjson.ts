@@ -92,3 +92,33 @@ export interface AuthTokens {
 }
 
 export type AuthLoginResponse = AuthUser & AuthTokens
+
+/** Ligne d'un panier DummyJSON : ni catégorie ni stock, à compléter avec /products/{id}. */
+export interface CartProduct {
+  id: number
+  title: string
+  price: number
+  quantity: number
+  total: number
+  discountPercentage: number
+  discountedTotal: number
+  thumbnail: string
+}
+
+export interface Cart {
+  id: number
+  products: CartProduct[]
+  total: number
+  discountedTotal: number
+  userId: number
+  totalProducts: number
+  totalQuantity: number
+}
+
+/** Réponse de GET /carts/user/{id}. */
+export interface UserCartsResponse {
+  carts: Cart[]
+  total: number
+  skip: number
+  limit: number
+}
