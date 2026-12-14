@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { COMPARE_MAX } from '~~/utils/compare'
+import { COMPARE_MAX, toCompareParam } from '~~/utils/compare'
 
 const { ids, message, clear } = useCompare()
 </script>
@@ -17,7 +17,7 @@ const { ids, message, clear } = useCompare()
         <button type="button" class="clear" @click="clear">Vider</button>
         <NuxtLink
           v-if="ids.length >= 2"
-          :to="{ path: '/comparer' }"
+          :to="{ path: '/comparer', query: { ids: toCompareParam(ids) } }"
           class="go"
         >
           Comparer ({{ ids.length }})

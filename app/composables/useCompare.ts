@@ -37,10 +37,16 @@ export const useCompare = () => {
     return result.status
   }
 
+  /** Remplace toute la sélection (ex. par celle d'un lien partagé ouvert sur /comparer). */
+  const replace = (next: number[]) => {
+    save(parseCompareIds(next))
+    message.value = ''
+  }
+
   const clear = () => {
     save([])
     message.value = ''
   }
 
-  return { ids, message, isSelected, toggle, clear }
+  return { ids, message, isSelected, toggle, replace, clear }
 }

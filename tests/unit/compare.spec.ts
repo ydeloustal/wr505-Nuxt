@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { COMPARE_MAX, parseCompareIds, toggleCompare } from '../../utils/compare'
+import { COMPARE_MAX, isSameSelection, parseCompareIds, toCompareParam, toggleCompare } from '../../utils/compare'
 
 describe('parseCompareIds', () => {
   it('lit une liste séparée par des virgules', () => {
@@ -62,5 +62,31 @@ describe('toggleCompare', () => {
     toggleCompare(ids, 1)
     expect(ids).toEqual([1, 2, 3])
     expect(refused.ids).not.toBe(ids)
+  })
+})
+
+describe('toCompareParam', () => {
+  it('écrit les identifiants séparés par des virgules', () => {
+    expect(toCompareParam([4, 8, 15])).toBe('4,8,15')
+  })
+
+  it('donne une chaîne vide pour une sélection vide', () => {
+    expect(toCompareParam([])).toBe('')
+  })
+
+  it('est l’inverse de parseCompareIds pour une liste valide', () => {
+    expect(parseCompareIds(toCompareParam([3, 1, 2]))).toEqual([3, 1, 2])
+  })
+})
+
+describe('isSameSelection', () => {
+  it('considère deux sélections identiques quel que soit l’ordre', () => {
+    expect(isSameSelection([1, 2, 3], [3, 1, 2])).toBe(true)
+    expect(isSameSelection([], [])).toBe(true)
+  })
+
+  it('distingue des sélections de tailles ou de contenus différents', () => {
+    expect(isSameSelection([1, 2], [1, 2, 3])).toBe(false)
+    expect(isSameSelection([1, 2], [1, 4])).toBe(false)
   })
 })
