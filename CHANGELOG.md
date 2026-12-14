@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.2.0] - 2026-12-14
+
+Fonctionnalités de la semaine 2 : comparateur et produits vus récemment.
+
+### Ajouté
+- F6 : bouton « Comparer » (bascule `aria-pressed`) sur les cartes et la fiche produit, 3 produits maximum avec message annoncé au 4ᵉ, barre « Comparer (n/3) » et sélection persistée dans le cookie `compare`.
+- F6 : page `/comparer?ids=…` pilotée par l'URL (rendu SSR), URL normalisée (identifiants invalides, inexistants, dupliqués ou en trop retirés), proposition de remplacer sa sélection par celle d'un lien partagé, chargement parallèle tolérant aux échecs, bouton « Copier le lien » avec repli.
+- F6 : tableau comparatif accessible (`caption`, `th scope`), meilleure valeur signalée par un libellé texte, option « Afficher uniquement les différences », colonne figée sur mobile, état vide.
+- F7 : « Vus récemment » sur l'accueil et la fiche produit (10 produits, sans doublon, cookie `recently_viewed` 30 jours lu en SSR), bouton « Effacer l'historique ».
+- Fonctions pures testées : `parseCompareIds`, `toggleCompare`, `pushRecentlyViewed`, `parseRecentlyViewedCookie`.
+
+### Modifié
+- Refonte visuelle sobre de toutes les pages.
+
+### Corrigé
+- Le champ « Code promo » ne propose plus que des codes valides.
+- Un cookie `compare` ou `recently_viewed` corrompu est réinitialisé sans faire planter la page.
+
 ## [0.1.2] - 2026-10-12
 
 ### Modifié
