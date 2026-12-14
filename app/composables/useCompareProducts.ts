@@ -11,6 +11,8 @@ const COMPARE_FIELDS = [
   'brand',
   'thumbnail',
   'availabilityStatus',
+  'weight',
+  'dimensions',
   'warrantyInformation',
   'shippingInformation',
   'returnPolicy',
@@ -20,6 +22,8 @@ export interface CompareResult {
   id: number
   /** `null` quand le produit n'a pas pu être chargé (introuvable, erreur réseau). */
   product: CompareProduct | null
+  /** Vrai quand l'API répond 404 : l'identifiant n'existe pas et doit sortir de l'URL. */
+  notFound: boolean
 }
 
 /**
@@ -42,6 +46,8 @@ export function useCompareProducts(ids: () => number[]) {
       return settled.map<CompareResult>((result, index) => ({
         id: requested[index]!,
         product: result.status === 'fulfilled' ? result.value : null,
+        notFound: result.status === 'rejected'
+          && (result.reason as { statusCode?: number } | null)?.statusCode === 404,
       }))
     },
     { default: () => [] as CompareResult[] },

@@ -6,6 +6,12 @@ export interface Review {
   reviewerEmail: string
 }
 
+export interface ProductDimensions {
+  width: number
+  height: number
+  depth: number
+}
+
 export interface Product {
   id: number
   title: string
@@ -19,6 +25,7 @@ export interface Product {
   brand?: string
   sku: string
   weight: number
+  dimensions: ProductDimensions
   warrantyInformation: string
   shippingInformation: string
   availabilityStatus: string
@@ -48,6 +55,8 @@ export type CompareProduct = Pick<
   | 'brand'
   | 'thumbnail'
   | 'availabilityStatus'
+  | 'weight'
+  | 'dimensions'
   | 'warrantyInformation'
   | 'shippingInformation'
   | 'returnPolicy'

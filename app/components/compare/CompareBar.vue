@@ -20,7 +20,7 @@ const { ids, message, clear } = useCompare()
           :to="{ path: '/comparer', query: { ids: toCompareParam(ids) } }"
           class="go"
         >
-          Comparer ({{ ids.length }})
+          Comparer ({{ ids.length }}/{{ COMPARE_MAX }})
         </NuxtLink>
         <span v-else class="hint">Ajoutez au moins un autre produit</span>
       </div>

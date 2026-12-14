@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CompareProduct } from '../../types/dummyjson'
-import { buildCompareRows, filterCompareRows, findBestIndexes } from '../../utils/compareTable'
+import { buildCompareRows, filterCompareRows, findBestIndexes, formatDimensions } from '../../utils/compareTable'
 
 const product = (overrides: Partial<CompareProduct> = {}): CompareProduct => ({
   id: 1,
@@ -13,6 +13,8 @@ const product = (overrides: Partial<CompareProduct> = {}): CompareProduct => ({
   brand: 'Essence',
   thumbnail: '',
   availabilityStatus: 'In Stock',
+  weight: 2,
+  dimensions: { width: 10, height: 20, depth: 5 },
   warrantyInformation: '1 year warranty',
   shippingInformation: 'Ships in 2 days',
   returnPolicy: '30 days return policy',
@@ -63,7 +65,8 @@ describe('buildCompareRows', () => {
 
   it('crée une ligne par caractéristique et une cellule par produit', () => {
     expect(rows.map(candidate => candidate.label)).toEqual([
-      'Prix', 'Remise', 'Note', 'Stock', 'Catégorie', 'Marque', 'Disponibilité', 'Livraison', 'Garantie', 'Retour',
+      'Prix', 'Remise', 'Note', 'Disponibilité', 'Stock', 'Marque', 'Catégorie',
+      'Poids', 'Dimensions (l × h × p)', 'Garantie', 'Livraison', 'Retour',
     ])
     expect(rows.every(candidate => candidate.cells.length === 3)).toBe(true)
   })
@@ -126,5 +129,25 @@ describe('filterCompareRows', () => {
   it('ne modifie pas le tableau reçu', () => {
     const copy = filterCompareRows(rows, false)
     expect(copy).not.toBe(rows)
+  })
+})
+
+describe('poids et dimensions', () => {
+  it('affiche le poids en kg et les dimensions l × h × p', () => {
+    const rows = buildCompareRows([product({ weight: 1.5, dimensions: { width: 15.14, height: 13.08, depth: 22.99 } }), product()])
+    expect(row(rows, 'weight').cells.map(cell => cell.text)).toEqual(['1,5 kg', '2 kg'])
+    expect(row(rows, 'dimensions').cells[0]!.text).toBe('15,14 × 13,08 × 22,99 cm')
+  })
+
+  it('affiche un tiret quand les dimensions sont absentes ou invalides', () => {
+    expect(formatDimensions(undefined)).toBe('—')
+    expect(formatDimensions({ width: 1, height: Number.NaN, depth: 2 })).toBe('—')
+  })
+
+  it('suit l’ordre des lignes demandé par le sujet', () => {
+    expect(buildCompareRows([product()]).map(candidate => candidate.key)).toEqual([
+      'price', 'discount', 'rating', 'availability', 'stock', 'brand', 'category',
+      'weight', 'dimensions', 'warranty', 'shipping', 'returns',
+    ])
   })
 })
