@@ -6,6 +6,12 @@ export interface Review {
   reviewerEmail: string
 }
 
+export interface ProductDimensions {
+  width: number
+  height: number
+  depth: number
+}
+
 export interface Product {
   id: number
   title: string
@@ -19,6 +25,7 @@ export interface Product {
   brand?: string
   sku: string
   weight: number
+  dimensions: ProductDimensions
   warrantyInformation: string
   shippingInformation: string
   availabilityStatus: string
@@ -33,6 +40,26 @@ export interface Product {
 export type ProductSummary = Pick<
   Product,
   'id' | 'title' | 'price' | 'rating' | 'discountPercentage' | 'category' | 'thumbnail' | 'stock'
+>
+
+/** Champs affichés dans le tableau du comparateur (`/comparer`). */
+export type CompareProduct = Pick<
+  Product,
+  | 'id'
+  | 'title'
+  | 'price'
+  | 'discountPercentage'
+  | 'rating'
+  | 'stock'
+  | 'category'
+  | 'brand'
+  | 'thumbnail'
+  | 'availabilityStatus'
+  | 'weight'
+  | 'dimensions'
+  | 'warrantyInformation'
+  | 'shippingInformation'
+  | 'returnPolicy'
 >
 
 export interface ProductsResponse<T = Product> {
