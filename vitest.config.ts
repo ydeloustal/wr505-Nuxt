@@ -10,8 +10,10 @@ export default defineConfig({
       provider: 'v8',
       include: ['utils/**/*.ts'],
       thresholds: {
+        // Seuil global sur utils/ et seuil imposé par le sujet sur le moteur de promotions.
         lines: 90,
         branches: 90,
+        'utils/promotions.ts': { lines: 90, branches: 90, functions: 90 },
       },
     },
   },
