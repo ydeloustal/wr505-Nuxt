@@ -42,7 +42,23 @@ const { data: results, status, refresh } = await useCompareProducts(() => ids.va
 const products = computed(() =>
   results.value.map(result => result.product).filter((product): product is CompareProduct => product !== null),
 )
-const failedIds = computed(() => results.value.filter(result => result.product === null).map(result => result.id))
+// Identifiants inexistants (404) : ignorés et retirés de l'URL, comme les identifiants invalides.
+const missingIds = computed(() => results.value.filter(result => result.notFound).map(result => result.id))
+
+const dropMissingFromUrl = () => {
+  if (!missingIds.value.length) return
+  const { ids: _ignored, ...rest } = route.query
+  const kept = ids.value.filter(id => !missingIds.value.includes(id))
+  return navigateTo({ query: { ...rest, ids: toCompareParam(kept) } }, { replace: true })
+}
+
+await dropMissingFromUrl()
+watch(missingIds, () => dropMissingFromUrl())
+
+// Échecs temporaires (réseau, 5xx) : signalés avec « Réessayer » sans masquer les autres produits.
+const failedIds = computed(() =>
+  results.value.filter(result => result.product === null && !result.notFound).map(result => result.id),
+)
 const isLoading = computed(() => status.value === 'pending')
 
 // Région `aria-live` toujours présente : elle annonce la copie du lien et le remplacement de la sélection.
