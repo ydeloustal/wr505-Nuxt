@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { CompareProduct } from '~~/types/dummyjson'
 import { isSameSelection, parseCompareIds, toCompareParam } from '~~/utils/compare'
-import { formatPrice } from '~~/utils/format'
 
 const route = useRoute()
 const { ids: selectedIds, replace: replaceSelection } = useCompare()
@@ -18,7 +17,8 @@ const ids = computed(() => parseCompareIds(rawIds.value))
 /**
  * Réécrit l'URL sous sa forme canonique (`?ids=1,2,3`, identifiants valides, sans doublon, 3 au
  * plus) sans ajouter d'entrée d'historique. Sans paramètre `ids`, la page part de la sélection
- * en cours (cookie), ce qui permet au lien « Comparer » de rester simple.
+ * en cours (cookie) ; `?ids=` vide est en revanche un choix explicite (dernier produit retiré) et
+ * affiche l'état vide.
  */
 const normalizeUrl = () => {
   const { ids: _ignored, ...rest } = route.query
@@ -31,7 +31,7 @@ const normalizeUrl = () => {
   const canonical = toCompareParam(ids.value)
   if (rawIds.value === canonical) return
 
-  return navigateTo({ query: canonical ? { ...rest, ids: canonical } : rest }, { replace: true })
+  return navigateTo({ query: { ...rest, ids: canonical } }, { replace: true })
 }
 
 await normalizeUrl()
@@ -83,6 +83,13 @@ const copyLink = async () => {
   }
 }
 
+// Retirer un produit ne touche qu'à l'URL : la sélection du cookie n'est modifiée que sur demande.
+const removeProduct = (id: number) => {
+  const next = ids.value.filter(current => current !== id)
+  const { ids: _ignored, ...rest } = route.query
+  return navigateTo({ query: { ...rest, ids: toCompareParam(next) } })
+}
+
 useSeoMeta({
   title: 'Comparer des produits | ChampaShop',
   description: 'Comparez jusqu’à trois produits ChampaShop : prix, note, stock et conditions de livraison.',
@@ -119,7 +126,8 @@ useSeoMeta({
 
     <template v-else>
       <div v-if="differsFromSelection" class="notice">
-        <p>Ce lien ne contient pas les mêmes produits que votre sélection en cours.</p>
+        <p v-if="selectedIds.length">Ce lien ne contient pas les mêmes produits que votre sélection en cours.</p>
+        <p v-else>Ces produits ne sont pas dans votre sélection.</p>
         <button type="button" class="btn ghost" @click="adoptSelection">Remplacer ma sélection par celle-ci</button>
       </div>
 
@@ -131,18 +139,17 @@ useSeoMeta({
 
       <p v-if="isLoading" class="loading" role="status">Chargement des produits…</p>
 
-      <ul v-else-if="products.length" class="product-list">
-        <li v-for="product in products" :key="product.id">
-          <NuxtLink :to="{ name: 'produits-id', params: { id: product.id } }">{{ product.title }}</NuxtLink>
-          <span>{{ formatPrice(product.price) }}</span>
-        </li>
-      </ul>
+      <CompareTable v-else-if="products.length" :products="products" @remove="removeProduct" />
     </template>
   </main>
 </template>
 
 <style scoped>
 .compare-page {
+  /* Élément flex de .shell : sans min-width: 0, la largeur minimale du tableau élargirait la page
+     au lieu de rester dans sa zone de défilement horizontal. */
+  width: 100%;
+  min-width: 0;
   max-width: 1180px;
   margin: 0 auto;
   padding: 0 1.5rem 6rem;
@@ -226,20 +233,6 @@ useSeoMeta({
 .loading {
   margin: 2rem 0;
   color: var(--color-muted);
-}
-
-.product-list {
-  list-style: none;
-  margin: 1.5rem 0 0;
-  padding: 0;
-}
-
-.product-list li {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.9rem 0;
-  border-bottom: 1px solid var(--color-border);
 }
 
 .empty-state {
