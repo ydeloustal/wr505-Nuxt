@@ -1,4 +1,6 @@
-import { COMPARE_MAX, parseCompareIds, toggleCompare } from '~~/utils/compare'
+import { parseCompareIds, toggleCompare } from '~~/utils/compare'
+
+export const COMPARE_FULL_MESSAGE = 'Comparateur plein : retirez un produit pour en ajouter un autre'
 
 const COMPARE_COOKIE_MAX_AGE = 60 * 60 * 24 * 30
 
@@ -11,6 +13,9 @@ export const useCompare = () => {
 
   // Message lu par la région `aria-live` de la barre de comparaison (partagé entre tous les boutons).
   const message = useState<string>('compare-message', () => '')
+
+  // Cookie corrompu ou modifié à la main : ignoré et réinitialisé.
+  if (cookie.value !== null && parseCompareIds(cookie.value).length === 0) cookie.value = null
 
   const ids = computed(() => parseCompareIds(cookie.value))
   const isSelected = (id: number) => ids.value.includes(id)
@@ -26,15 +31,15 @@ export const useCompare = () => {
     // changerait pas dans le DOM et le lecteur d'écran resterait muet la seconde fois.
     message.value = ''
 
-    if (result.status === 'full') {
+    if (result.rejected) {
       await nextTick()
-      message.value = `Vous pouvez comparer ${COMPARE_MAX} produits au maximum. Retirez-en un pour en ajouter un autre.`
+      message.value = COMPARE_FULL_MESSAGE
     }
     else {
       save(result.ids)
     }
 
-    return result.status
+    return result
   }
 
   /** Remplace toute la sélection (ex. par celle d'un lien partagé ouvert sur /comparer). */

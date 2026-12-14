@@ -25,6 +25,13 @@ describe('parseCompareIds', () => {
 
   it('supprime les doublons en gardant le premier', () => {
     expect(parseCompareIds('3,5,3,5,6')).toEqual([3, 5, 6])
+    expect(parseCompareIds('5,5,5')).toEqual([5])
+  })
+
+  it('ignore les éléments vides et les entrées invalides du sujet', () => {
+    expect(parseCompareIds('1,,2')).toEqual([1, 2])
+    expect(parseCompareIds('abc')).toEqual([])
+    expect(parseCompareIds([])).toEqual([])
   })
 
   it('limite la liste à 3 produits par défaut, ou au maximum donné', () => {
@@ -36,24 +43,24 @@ describe('parseCompareIds', () => {
 
 describe('toggleCompare', () => {
   it('ajoute un produit absent à la suite de la sélection', () => {
-    expect(toggleCompare([1], 2)).toEqual({ ids: [1, 2], status: 'added' })
-    expect(toggleCompare([], 5)).toEqual({ ids: [5], status: 'added' })
+    expect(toggleCompare([1], 2)).toEqual({ ids: [1, 2], rejected: false })
+    expect(toggleCompare([], 5)).toEqual({ ids: [5], rejected: false })
   })
 
   it('retire un produit déjà sélectionné', () => {
-    expect(toggleCompare([1, 2, 3], 2)).toEqual({ ids: [1, 3], status: 'removed' })
+    expect(toggleCompare([1, 2, 3], 2)).toEqual({ ids: [1, 3], rejected: false })
   })
 
   it('permet de retirer un produit même quand la sélection est pleine', () => {
-    expect(toggleCompare([1, 2, 3], 3).status).toBe('removed')
+    expect(toggleCompare([1, 2, 3], 3)).toEqual({ ids: [1, 2], rejected: false })
   })
 
-  it('refuse un 4ᵉ produit : sélection inchangée et statut « full »', () => {
-    expect(toggleCompare([1, 2, 3], 4)).toEqual({ ids: [1, 2, 3], status: 'full' })
+  it('refuse un 4ᵉ produit : sélection inchangée et rejected à true', () => {
+    expect(toggleCompare([1, 2, 3], 4)).toEqual({ ids: [1, 2, 3], rejected: true })
   })
 
   it('respecte un maximum personnalisé', () => {
-    expect(toggleCompare([1], 2, 1)).toEqual({ ids: [1], status: 'full' })
+    expect(toggleCompare([1], 2, 1)).toEqual({ ids: [1], rejected: true })
   })
 
   it('ne modifie pas le tableau reçu', () => {

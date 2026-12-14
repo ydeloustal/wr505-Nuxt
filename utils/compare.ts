@@ -1,10 +1,9 @@
 export const COMPARE_MAX = 3
 
-export type CompareToggleStatus = 'added' | 'removed' | 'full'
-
 export interface CompareToggleResult {
   ids: number[]
-  status: CompareToggleStatus
+  /** `true` quand la sélection est pleine : le produit n'a pas été ajouté. */
+  rejected: boolean
 }
 
 /**
@@ -12,7 +11,7 @@ export interface CompareToggleResult {
  * décoder en JSON, ou valeur absente) et renvoie une liste d'identifiants sûre : entiers positifs,
  * sans doublon, limitée à `max` éléments. Toute entrée illisible donne une liste vide.
  */
-export const parseCompareIds = (raw: unknown, max = COMPARE_MAX): number[] => {
+export function parseCompareIds(raw: unknown, max = COMPARE_MAX): number[] {
   let parts: unknown[]
 
   if (Array.isArray(raw)) parts = raw
@@ -39,11 +38,11 @@ export const isSameSelection = (a: number[], b: number[]): boolean =>
 
 /**
  * Ajoute `id` à la sélection s'il n'y est pas, le retire s'il y est déjà. Quand la sélection est
- * pleine, elle est renvoyée telle quelle avec le statut `full` pour que l'interface puisse annoncer
+ * pleine, elle est renvoyée telle quelle avec `rejected: true` pour que l'interface puisse annoncer
  * le refus. Ne modifie pas le tableau reçu.
  */
-export const toggleCompare = (ids: number[], id: number, max = COMPARE_MAX): CompareToggleResult => {
-  if (ids.includes(id)) return { ids: ids.filter(current => current !== id), status: 'removed' }
-  if (ids.length >= max) return { ids: [...ids], status: 'full' }
-  return { ids: [...ids, id], status: 'added' }
+export function toggleCompare(ids: number[], id: number, max = COMPARE_MAX): CompareToggleResult {
+  if (ids.includes(id)) return { ids: ids.filter(current => current !== id), rejected: false }
+  if (ids.length >= max) return { ids: [...ids], rejected: true }
+  return { ids: [...ids, id], rejected: false }
 }
