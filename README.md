@@ -67,9 +67,18 @@ Le cookie `cart` ne contient plus un seul panier mais deux compartiments : `gues
 connexion) et `byUser` (un panier par id de compte DummyJSON). Le panier affiché dépend du compte
 actuellement connecté (store `stores/auth.ts`) :
 
-- Un panier constitué sans être connecté est **conservé à la connexion** : il est versé dans
-  `byUser[<id>]` (les quantités d'un même produit sont cumulées et plafonnées au stock, fonction
-  pure `mergeCartItems` de `utils/cart.ts`), puis le compartiment `guest` est vidé.
+- Un panier constitué sans être connecté est **fusionné à la connexion** avec celui du compte
+  (fonction pure `mergeCarts(guest, account, stockById)` de `utils/cart.ts`) :
+  - le panier du compte est lu via `GET /carts/user/{id}` et réuni avec celui déjà mémorisé
+    pour ce compte sur ce navigateur ;
+  - un produit présent des deux côtés garde **la plus grande des deux quantités**, plafonnée au
+    stock ; un produit présent d'un seul côté est conservé ;
+  - les paniers DummyJSON n'ont ni catégorie ni stock : chaque produit est relu en parallèle
+    (`/products/{id}?select=id,title,thumbnail,category,price,stock`) pour que le moteur de
+    promotions et le plafond de stock restent justes ;
+  - un message annoncé (`aria-live`) résume la fusion (« 2 articles de votre compte ont été
+    ajoutés à votre panier »), puis le compartiment `guest` est vidé ;
+  - si l'API du panier ne répond pas, la fusion se fait avec le seul panier mémorisé.
 - Les articles ajoutés une fois connecté vont dans `byUser[<id>]` ; se déconnecter fait
   immédiatement réafficher le panier `guest`, désormais vide — le panier du compte disparaît de
   l'écran sans être perdu, il réapparaît à la reconnexion.
@@ -113,7 +122,8 @@ code promo invalide ou composé uniquement d’espaces). La couverture est véri
 npm run test:coverage
 ```
 
-Un seuil de 90 % (lignes et branches) est imposé dans `vitest.config.ts` sur `utils/promotions.ts` :
+Un seuil de 90 % (lignes et branches) est imposé dans `vitest.config.ts` sur `utils/`, et un seuil
+dédié de 90 % (lignes, branches et fonctions) sur `utils/promotions.ts` :
 la commande échoue si la couverture passe en dessous, ce qui permet à la CI de bloquer une
 régression de tests sur le moteur de promotions.
 
