@@ -58,6 +58,13 @@ La logique est dans `utils/reviews.ts` (fonctions pures testées avec `tests/fix
   l'entier inférieur, puis les points manquants vont aux parts qui ont perdu la plus grande
   fraction (à reste égal, la meilleure note d'abord). Exemple : trois notes à un tiers chacune
   donnent 34, 33 et 33 %.
+- **Tri et filtre dans l'URL** (`?avis_tri=note_desc&avis_notes=4,5`, voir `useReviewFilters`) : ils
+  s'appliquent aux avis déjà chargés, sans nouvel appel réseau ni remontée de la page. Les valeurs
+  par défaut ne sont pas écrites et les valeurs inconnues sont ignorées.
+- **Note moyenne** : calculée à partir des avis listés, pour rester cohérente avec eux. Elle peut
+  différer de la note en haut de la fiche (champ `rating` de DummyJSON, sans rapport avec les avis).
+- **Démonstration** : DummyJSON ne renvoie que 3 avis par produit. Avec
+  `NUXT_PUBLIC_DEMO_REVIEWS=true`, les fiches affichent les 56 avis du jeu de données.
 
 ## Moteur de promotions
 
