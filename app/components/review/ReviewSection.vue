@@ -2,7 +2,7 @@
 import type { Review } from '~~/types/dummyjson'
 import { formatDate, formatRating } from '~~/utils/format'
 import { REVIEW_SORT_OPTIONS } from '~~/utils/reviewQuery'
-import { computeAverageRating, computeRatingDistribution, filterReviews, RATING_VALUES, sortReviews } from '~~/utils/reviews'
+import { computeAverageRating, computeRatingDistribution, filterReviews, sortReviews } from '~~/utils/reviews'
 
 const props = defineProps<{
   reviews: Review[]
@@ -40,13 +40,8 @@ const onSortChange = (event: Event) => {
 
       <div class="layout">
         <div class="controls">
-          <fieldset class="ratings">
-            <legend>Filtrer par note</legend>
-            <label v-for="rating in RATING_VALUES" :key="rating" class="rating-option">
-              <input type="checkbox" :checked="filters.ratings.includes(rating)" @change="toggle(rating)">
-              {{ rating }} étoile{{ plural(rating) }} ({{ distribution[rating].count }})
-            </label>
-          </fieldset>
+          <h3>Filtrer par note</h3>
+          <ReviewHistogram :distribution="distribution" :selected="filters.ratings" @toggle="toggle" />
           <button type="button" class="link-button" @click="reset">Réinitialiser<span class="sr-only"> le filtre par note</span></button>
         </div>
 
@@ -111,34 +106,15 @@ h2 {
 
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 24rem) minmax(0, 1fr);
   gap: 3rem;
   align-items: start;
 }
 
-.ratings {
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.ratings legend {
-  padding: 0;
+h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
   font-weight: 500;
-}
-
-.rating-option {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  min-height: 44px;
-  cursor: pointer;
-}
-
-.rating-option input {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--color-text);
 }
 
 .toolbar {

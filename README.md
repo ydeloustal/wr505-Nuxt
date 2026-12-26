@@ -61,6 +61,11 @@ La logique est dans `utils/reviews.ts` (fonctions pures testées avec `tests/fix
 - **Tri et filtre dans l'URL** (`?avis_tri=note_desc&avis_notes=4,5`, voir `useReviewFilters`) : ils
   s'appliquent aux avis déjà chargés, sans nouvel appel réseau ni remontée de la page. Les valeurs
   par défaut ne sont pas écrites et les valeurs inconnues sont ignorées.
+- **Histogramme** (`ReviewHistogram.vue`) : SVG écrit à la main, sans librairie. Chaque ligne est un
+  vrai `<button aria-pressed>` qui filtre la liste, utilisable au clavier. Le `viewBox` fait 100
+  unités de large (1 unité = 1 %), et toutes les couleurs dérivent de `currentColor` pour rester
+  lisibles en clair comme en sombre. Les lecteurs d'écran lisent une liste (« 5 étoiles, 21 avis,
+  38 % »).
 - **Note moyenne** : calculée à partir des avis listés, pour rester cohérente avec eux. Elle peut
   différer de la note en haut de la fiche (champ `rating` de DummyJSON, sans rapport avec les avis).
 - **Démonstration** : DummyJSON ne renvoie que 3 avis par produit. Avec
