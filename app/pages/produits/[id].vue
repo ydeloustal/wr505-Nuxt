@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useCartStore } from '~~/stores/cart'
-import type { Product, ProductResponse } from '~~/types/dummyjson'
+import type { Product, ProductResponse, Review } from '~~/types/dummyjson'
 import { formatDiscount, formatPrice, formatRating } from '~~/utils/format'
 import { buildProductSeo, getProductImages, getStockState } from '~~/utils/product'
 import { toProduct } from '~~/utils/reviews'
@@ -19,11 +19,11 @@ const { data: product, pending, error, refresh } = await useAsyncData<Product>(
     if (!Number.isInteger(id) || id <= 0) throw notFound()
 
     try {
-      const response = await $fetch<ProductResponse>(`/products/${id}`, { baseURL: apiBase })
-      // Démonstration : DummyJSON ne renvoie que 3 avis par produit, trop peu pour montrer les filtres.
-      if (demoReviews) response.reviews = (await import('~~/tests/fixtures/reviews.json')).default
       // Les e-mails des auteurs sont retirés ici, avant que Nuxt n'écrive les données dans le HTML.
-      return toProduct(response)
+      const loaded = toProduct(await $fetch<ProductResponse>(`/products/${id}`, { baseURL: apiBase }))
+      // Démonstration : DummyJSON ne renvoie que 3 avis par produit, trop peu pour montrer les filtres.
+      if (demoReviews) loaded.reviews = await $fetch<Review[]>('/api/demo-reviews')
+      return loaded
     } catch (cause) {
       // Identifiant inexistant côté API : vraie 404 (rendue aussi côté serveur), pas une page vide.
       if ((cause as { statusCode?: number }).statusCode === 404) throw notFound()
