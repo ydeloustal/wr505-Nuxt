@@ -82,7 +82,16 @@ export interface Category {
   url: string
 }
 
-/** Utilisateur DummyJSON tel que renvoyé par /auth/login et /auth/me. */
+export interface UserAddress {
+  address: string
+  city: string
+  state: string
+  stateCode: string
+  postalCode: string
+  country: string
+}
+
+/** Utilisateur DummyJSON tel que renvoyé par /auth/login et /auth/me (seul /auth/me a l'adresse et le téléphone). */
 export interface AuthUser {
   id: number
   username: string
@@ -91,6 +100,8 @@ export interface AuthUser {
   lastName: string
   gender: string
   image: string
+  phone?: string
+  address?: UserAddress
 }
 
 export interface AuthTokens {
@@ -129,3 +140,6 @@ export interface UserCartsResponse {
   skip: number
   limit: number
 }
+
+/** Réponse de POST /carts/add (le panier créé). */
+export type AddCartResponse = Cart

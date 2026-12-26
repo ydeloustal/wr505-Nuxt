@@ -113,6 +113,31 @@ actuellement connecté (store `stores/auth.ts`) :
   après connexion). Une fois validée, la commande vide le panier du compte et affiche un message de
   confirmation sur la page.
 
+## Tunnel de commande /commande
+
+Cinq étapes, l'étape courante dans l'URL (`?etape=3`) : chaque passage d'étape ajoute une entrée
+d'historique, donc le bouton « Retour » comme le bouton précédent du navigateur fonctionnent.
+
+1. **Panier** : récapitulatif du moteur de promotions, quantités modifiables.
+2. **Connexion** : `/commande` est protégée par le middleware `auth` ; un invité est envoyé sur
+   `/connexion?redirect=/commande` puis ramené dans le tunnel (la fusion du panier a lieu à ce moment).
+3. **Coordonnées** : nom, adresse, code postal, ville, téléphone, pré-remplis depuis `/auth/me`
+   sans jamais écraser une saisie ; validation Zod (`shippingSchema`, messages en français).
+4. **Livraison et paiement** : livraison standard au tarif du moteur de promotions, paiement fictif
+   « Carte » ou « Virement » sans aucune donnée bancaire.
+5. **Confirmation** : `POST /carts/add`, numéro de commande affiché, panier vidé.
+
+- La logique est en fonctions pures dans `utils/checkout.ts` (testées) : `resolveStep` empêche
+  d'ouvrir une étape dont les précédentes sont incomplètes (URL réécrite), `stepTitle` produit le
+  `<title>` « Étape 3 sur 5 – Coordonnées · ChampaShop ».
+- La saisie est gardée dans un cookie de session `checkout` (`sameSite: strict`, effacé à la
+  fermeture du navigateur) : un rechargement retrouve l'étape et les données, et le rendu serveur
+  affiche la même étape que le client. Modifier une coordonnée validée oblige à la revalider.
+- Indicateur `<nav aria-label="Étapes de la commande">` avec `aria-current="step"` ; à chaque
+  changement d'étape, le focus est placé sur le `<h1>` (`tabindex="-1"`).
+- DummyJSON renvoie toujours le même id de panier : le numéro de commande le complète avec
+  l'horodatage (`CS-51-…`) pour rester distinct d'une commande à l'autre.
+
 ## Authentification DummyJSON
 
 La page `/connexion` appelle `POST /auth/login` (compte de démonstration : `emilys` / `emilyspass`).
