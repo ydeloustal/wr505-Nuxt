@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDiscount, formatPrice } from '../../utils/format'
+import { formatDiscount, formatPrice, formatRating } from '../../utils/format'
 
 // Intl insère des espaces insécables : on les normalise pour comparer.
 const normalize = (value: string) => value.replace(/\s/g, ' ')
@@ -11,6 +11,16 @@ describe('formatPrice', () => {
 
   it('affiche deux décimales pour les montants non entiers', () => {
     expect(normalize(formatPrice(9.99))).toBe('9,99 €')
+  })
+})
+
+describe('formatRating', () => {
+  it('affiche une décimale avec une virgule', () => {
+    expect(formatRating(2.56)).toBe('2,6 sur 5')
+  })
+
+  it('garde la décimale pour une note entière', () => {
+    expect(formatRating(4)).toBe('4,0 sur 5')
   })
 })
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useCartStore } from '~~/stores/cart'
 import type { Product } from '~~/types/dummyjson'
-import { formatDiscount, formatPrice } from '~~/utils/format'
+import { formatDiscount, formatPrice, formatRating } from '~~/utils/format'
 import { buildProductSeo, getProductImages, getStockState } from '~~/utils/product'
 
 const route = useRoute()
@@ -112,7 +112,7 @@ const addToCart = () => {
       <div class="content">
         <p class="label-s">{{ product.category }}<template v-if="product.brand"> · {{ product.brand }}</template></p>
         <h1>{{ product.title }}</h1>
-        <p class="rating" :aria-label="`Note ${product.rating.toFixed(1)} sur 5`"><strong>{{ product.rating.toFixed(1) }}</strong> sur 5</p>
+        <p class="rating"><span class="sr-only">Note : </span>{{ formatRating(product.rating) }}</p>
 
         <div class="price-row">
           <span class="price">{{ formatPrice(product.price) }}</span>
@@ -231,11 +231,6 @@ h1 {
   margin: 0;
   font-size: 0.85rem;
   color: var(--color-muted);
-}
-
-.rating strong {
-  color: var(--color-text);
-  font-weight: 500;
 }
 
 .price-row {

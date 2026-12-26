@@ -1,5 +1,5 @@
 import type { CompareProduct } from '~~/types/dummyjson'
-import { formatDiscount, formatPrice } from './format'
+import { formatDiscount, formatPrice, formatRating } from './format'
 
 /** Sens de la meilleure valeur : la plus basse (prix) ou la plus haute (note, stock). */
 export type BestRule = 'min' | 'max'
@@ -53,7 +53,7 @@ const ROWS: RowDefinition[] = [
   {
     key: 'rating',
     label: 'Note',
-    text: product => `${product.rating.toFixed(1).replace('.', ',')} / 5`,
+    text: product => formatRating(product.rating),
     best: { rule: 'max', label: 'Meilleure note', score: product => product.rating },
   },
   { key: 'availability', label: 'Disponibilité', text: product => product.availabilityStatus || MISSING },
