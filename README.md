@@ -167,6 +167,12 @@ Pour utiliser le Chrome déjà installé, définir `PLAYWRIGHT_CHANNEL=chrome`. 
 sont simulés avec `page.route()`. Les éléments sont cherchés par rôle et par libellé
 (`getByRole`, `getByLabel`) : un élément introuvable signale souvent un problème d'accessibilité.
 
+### Accessibilité Lighthouse
+
+`npm run lighthouse` (après `npm run build`) mesure chaque page en mode navigation, mobile, et échoue
+si un score d'accessibilité passe sous 95. La CI lance la même commande. Les rapports sont dans
+[`docs/lighthouse/`](docs/lighthouse/README.md).
+
 ## Scripts disponibles
 
 | Script | Rôle |
@@ -179,6 +185,7 @@ sont simulés avec `page.route()`. Les éléments sont cherchés par rôle et pa
 | `npm test` | Tests Vitest |
 | `npm run test:coverage` | Tests avec couverture (`@vitest/coverage-v8`) |
 | `npm run test:e2e` | Tests de bout en bout (Playwright, après `npm run build`) |
+| `npm run lighthouse` | Scores d'accessibilité Lighthouse (après `npm run build`) |
 
 ## Conventions Git
 
