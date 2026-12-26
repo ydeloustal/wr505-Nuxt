@@ -22,7 +22,7 @@ const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const cart = useCartStore()
-const { draft, save, reset } = useCheckout()
+const { draft, save, reset, claim } = useCheckout()
 const { public: { apiBase } } = useRuntimeConfig()
 
 const formatCurrency = (cents: number) =>
@@ -50,6 +50,9 @@ const syncUrl = () => {
   return navigateTo({ query: { ...route.query, etape: String(step.value) } }, { replace: true })
 }
 
+// Le même navigateur peut servir à plusieurs comptes : on ne montre jamais l'adresse du précédent.
+if (auth.user) claim(auth.user.id)
+
 // Commande déjà passée puis nouveaux articles ajoutés : c'est une nouvelle commande.
 if (draft.value.orderNumber && cart.items.length) reset()
 
@@ -66,7 +69,6 @@ const goTo = async (target: CheckoutStep) => {
     stepping = false
   }
 }
-
 
 useHead({ title: () => stepTitle(step.value) })
 
@@ -219,6 +221,12 @@ const finish = () => reset()
           <button type="submit" class="btn">Continuer</button>
         </div>
       </form>
+    </section>
+
+    <!-- Étape 2 : seulement si la session expire pendant la commande (sinon le middleware s'en charge) -->
+    <section v-else-if="step === 2" class="step">
+      <p>Votre session a expiré. Reconnectez-vous pour continuer votre commande.</p>
+      <NuxtLink :to="{ path: '/connexion', query: { redirect: '/commande' } }" class="btn">Se connecter</NuxtLink>
     </section>
 
     <!-- Étape 3 : coordonnées -->

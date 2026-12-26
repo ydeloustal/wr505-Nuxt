@@ -18,6 +18,8 @@ export type ShippingErrors = Partial<Record<ShippingField, string>>
 
 /** État de la commande en cours, conservé quand on revient en arrière. */
 export interface CheckoutDraft {
+  /** Compte à qui appartient la saisie : elle ne doit pas être montrée à un autre utilisateur. */
+  userId: number | null
   shipping: ShippingDetails
   /** Faux tant que l'étape 3 n'a pas été validée. */
   shippingConfirmed: boolean

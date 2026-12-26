@@ -1,7 +1,8 @@
 import type { CheckoutDraft } from '~~/types/checkout'
 import { emptyShipping } from '~~/utils/checkout'
 
-const emptyDraft = (): CheckoutDraft => ({
+const emptyDraft = (userId: number | null = null): CheckoutDraft => ({
+  userId,
   shipping: emptyShipping(),
   shippingConfirmed: false,
   payment: null,
@@ -17,6 +18,7 @@ export function useCheckout(): {
   draft: Ref<CheckoutDraft>
   save: () => void
   reset: () => void
+  claim: (userId: number) => void
 } {
   const cookie = useCookie<CheckoutDraft | null>('checkout', { sameSite: 'strict', default: () => null })
 
@@ -25,6 +27,7 @@ export function useCheckout(): {
     const value = cookie.value
     if (!value || typeof value !== 'object') return emptyDraft()
     return {
+      userId: typeof value.userId === 'number' ? value.userId : null,
       shipping: { ...emptyShipping(), ...(value.shipping ?? {}) },
       shippingConfirmed: value.shippingConfirmed === true,
       payment: value.payment === 'card' || value.payment === 'transfer' ? value.payment : null,
@@ -39,9 +42,16 @@ export function useCheckout(): {
   }
 
   const reset = () => {
-    draft.value = emptyDraft()
+    draft.value = emptyDraft(draft.value.userId)
     cookie.value = null
   }
 
-  return { draft, save, reset }
+  /** Rattache la saisie au compte connecté ; celle d'un autre compte (adresse, téléphone) est effacée. */
+  const claim = (userId: number) => {
+    if (draft.value.userId === userId) return
+    draft.value = emptyDraft(userId)
+    cookie.value = null
+  }
+
+  return { draft, save, reset, claim }
 }
