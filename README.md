@@ -45,6 +45,20 @@ DummyJSON ne propose pas de filtre `minPrice` / `maxPrice`, ni de tri combiné �
 - **Limite connue** : si le catalogue atteignait plusieurs milliers de produits, il faudrait un endpoint côté serveur (BFF) qui filtre et pagine. Ce n’est pas nécessaire pour 194 produits.
 - **Borne du curseur de prix** : fixe, `0 – 3000+` (`PRICE_CEILING` dans `utils/catalog.ts`), plutôt que calculée depuis le prix maximum du catalogue courant. Une borne dynamique change selon la recherche ou la catégorie active et déplacerait le curseur sous les pieds de l'utilisateur ; `3000+` reste lisible (prix DummyJSON observés jusqu'à ~2000 €) et couvre toute valeur au-delà sans exclure de produit quand le curseur est au maximum.
 
+## Avis clients
+
+La logique est dans `utils/reviews.ts` (fonctions pures testées avec `tests/fixtures/reviews.json`,
+56 avis variés).
+
+- **E-mails des auteurs (RGPD)** : l'API renvoie `reviewerEmail`. `toProduct` le retire dès la
+  réception, donc avant que Nuxt n'écrive les données dans le HTML. Le type `Review` n'a pas ce
+  champ : l'afficher par erreur ne compile pas.
+- **Pourcentages qui totalisent 100 %** : arrondir chaque part séparément peut donner 99 ou 101.
+  `computeRatingDistribution` applique la méthode du plus fort reste : chaque part est arrondie à
+  l'entier inférieur, puis les points manquants vont aux parts qui ont perdu la plus grande
+  fraction (à reste égal, la meilleure note d'abord). Exemple : trois notes à un tiers chacune
+  donnent 34, 33 et 33 %.
+
 ## Moteur de promotions
 
 Le fichier `utils/promotions.ts` expose une fonction pure `computeCart(...)` sans dépendance Vue ou Pinia. Tous les montants sont manipulés en centimes, et les règles de remise sont calculées localement, dans cet ordre :
