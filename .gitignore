@@ -32,3 +32,11 @@ coverage
 
 # Vitest
 .vitest
+
+# Playwright
+test-results
+playwright-report
+
+# Lighthouse CI (seuls les rapports HTML de docs/lighthouse sont versionnés)
+.lighthouseci
+docs/lighthouse/*.json

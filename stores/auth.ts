@@ -78,8 +78,9 @@ export const useAuthStore = defineStore('auth', () => {
 
   /** Appel authentifié avec le token courant ; sur 401, rafraîchit puis rejoue une seule fois. */
   async function authFetch<T>(path: string, options: AuthFetchOptions = {}): Promise<T> {
+    // `as Promise<T>` : avec un type générique, Nuxt ne sait pas relier `$fetch` à ses routes serveur.
     const run = (token: string | null) =>
-      $fetch<T>(path, {
+      $fetch(path, {
         method: options.method ?? 'GET',
         body: options.body,
         baseURL: apiBase,
@@ -87,7 +88,7 @@ export const useAuthStore = defineStore('auth', () => {
           ...options.headers,
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
-      })
+      }) as Promise<T>
 
     try {
       return await run(accessToken.value)

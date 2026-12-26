@@ -5,7 +5,6 @@ import { useCartStore } from '~~/stores/cart'
 const cart = useCartStore()
 const auth = useAuthStore()
 const promoInput = ref(cart.promoCode ?? '')
-const orderConfirmed = ref(false)
 
 const formatCurrency = (cents: number) =>
   new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(cents / 100)
@@ -21,25 +20,6 @@ watch(
   },
 )
 
-// Rajouter un article après une commande validée doit faire disparaître le message de
-// confirmation : on repasse en vue panier normale.
-watch(
-  () => cart.itemCount,
-  (count) => {
-    if (count > 0) orderConfirmed.value = false
-  },
-)
-
-const validateOrder = () => {
-  if (!auth.isAuthenticated) {
-    navigateTo({ path: '/connexion', query: { redirect: '/panier' } })
-    return
-  }
-
-  cart.clearCart()
-  orderConfirmed.value = true
-}
-
 useSeoMeta({
   title: 'Panier | ChampaShop',
   description: 'Votre panier ChampaShop : articles, code promo et récapitulatif de commande.',
@@ -54,24 +34,12 @@ useSeoMeta({
 
     <header class="cart-header">
       <h1>Panier</h1>
-      <p v-if="cart.itemCount > 0 && !orderConfirmed" class="count">{{ cart.itemCount }} article{{ cart.itemCount > 1 ? 's' : '' }}</p>
+      <p v-if="cart.itemCount > 0" class="count">{{ cart.itemCount }} article{{ cart.itemCount > 1 ? 's' : '' }}</p>
     </header>
-
-    <ol class="steps" aria-label="Étapes de commande">
-      <li :aria-current="!orderConfirmed ? 'step' : undefined">1 Panier</li>
-      <li>2 Connexion</li>
-      <li :aria-current="orderConfirmed ? 'step' : undefined">3 Confirmation</li>
-    </ol>
 
     <p v-if="cart.stockMessage" class="stock-message" role="alert">{{ cart.stockMessage }}</p>
 
-    <section v-if="orderConfirmed" class="confirmation-state" role="status">
-      <h2>Commande validée !</h2>
-      <p>Merci pour votre achat. Un récapitulatif vous sera envoyé par e-mail.</p>
-      <NuxtLink to="/produits" class="btn browse-link">Continuer mes achats</NuxtLink>
-    </section>
-
-    <section v-else-if="cart.items.length === 0" class="empty-state">
+    <section v-if="cart.items.length === 0" class="empty-state">
       <p>Votre panier est vide.</p>
       <NuxtLink to="/produits" class="btn browse-link">Découvrir le catalogue</NuxtLink>
     </section>
@@ -140,9 +108,10 @@ useSeoMeta({
 
         <p v-if="!auth.isAuthenticated" class="login-hint">Connectez-vous pour valider votre commande.</p>
 
-        <button type="button" class="btn checkout-button" @click="validateOrder">
-          {{ auth.isAuthenticated ? 'Valider la commande' : 'Se connecter pour commander' }}
-        </button>
+        <!-- Un invité est redirigé vers /connexion?redirect=/commande puis ramené dans le tunnel. -->
+        <NuxtLink to="/commande" class="btn checkout-button">
+          {{ auth.isAuthenticated ? 'Passer la commande' : 'Se connecter pour commander' }}
+        </NuxtLink>
         <button type="button" class="clear-button" @click="cart.clearCart">Vider le panier</button>
       </aside>
     </section>
@@ -191,21 +160,7 @@ h1 {
   color: var(--color-muted);
 }
 
-.steps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1.25rem;
-  margin: 1rem 0 1.5rem;
-  padding: 0;
-  list-style: none;
-  font-size: 0.9rem;
-  color: var(--color-muted);
-}
 
-.steps [aria-current] {
-  color: var(--color-text);
-  font-weight: 600;
-}
 
 .stock-message {
   margin: 0 0 1.25rem;
@@ -216,8 +171,7 @@ h1 {
   font-size: 0.88rem;
 }
 
-.empty-state,
-.confirmation-state {
+.empty-state {
   display: grid;
   justify-items: center;
   gap: 0.5rem;
@@ -228,14 +182,8 @@ h1 {
   color: var(--color-muted);
 }
 
-.confirmation-state h2 {
-  margin: 0;
-  color: var(--color-text);
-  font-size: 1.4rem;
-}
 
-.empty-state p,
-.confirmation-state p {
+.empty-state p {
   margin: 0;
 }
 

@@ -82,7 +82,7 @@ describe('buildCompareRows', () => {
     const rating = row(rows, 'rating')
     expect(rating.bestLabel).toBe('Meilleure note')
     expect(rating.cells.map(cell => cell.best)).toEqual([true, false, true])
-    expect(rating.cells[0]!.text).toBe('4,5 / 5')
+    expect(rating.cells[0]!.text).toBe('4,5 sur 5')
   })
 
   it('marque le stock le plus élevé et affiche la rupture en texte', () => {

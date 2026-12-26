@@ -1,10 +1,14 @@
-export interface Review {
+/** Avis tel que renvoyé par l'API. L'e-mail est une donnée personnelle : voir `Review`. */
+export interface ReviewResponse {
   rating: number
   comment: string
   date: string
   reviewerName: string
   reviewerEmail: string
 }
+
+/** Avis utilisé dans l'application, sans l'e-mail : l'afficher par erreur ne compile pas. */
+export type Review = Omit<ReviewResponse, 'reviewerEmail'>
 
 export interface ProductDimensions {
   width: number
@@ -35,6 +39,9 @@ export interface Product {
   thumbnail: string
   images: string[]
 }
+
+/** Réponse brute de `GET /products/{id}`, à convertir avec `toProduct` avant tout affichage. */
+export type ProductResponse = Omit<Product, 'reviews'> & { reviews: ReviewResponse[] }
 
 /** Champs nécessaires à la liste du catalogue : évite de charger les avis, images, etc. */
 export type ProductSummary = Pick<
@@ -75,7 +82,16 @@ export interface Category {
   url: string
 }
 
-/** Utilisateur DummyJSON tel que renvoyé par /auth/login et /auth/me. */
+export interface UserAddress {
+  address: string
+  city: string
+  state: string
+  stateCode: string
+  postalCode: string
+  country: string
+}
+
+/** Utilisateur DummyJSON tel que renvoyé par /auth/login et /auth/me (seul /auth/me a l'adresse et le téléphone). */
 export interface AuthUser {
   id: number
   username: string
@@ -84,6 +100,8 @@ export interface AuthUser {
   lastName: string
   gender: string
   image: string
+  phone?: string
+  address?: UserAddress
 }
 
 export interface AuthTokens {
@@ -92,3 +110,36 @@ export interface AuthTokens {
 }
 
 export type AuthLoginResponse = AuthUser & AuthTokens
+
+/** Ligne d'un panier DummyJSON : ni catégorie ni stock, à compléter avec /products/{id}. */
+export interface CartProduct {
+  id: number
+  title: string
+  price: number
+  quantity: number
+  total: number
+  discountPercentage: number
+  discountedTotal: number
+  thumbnail: string
+}
+
+export interface Cart {
+  id: number
+  products: CartProduct[]
+  total: number
+  discountedTotal: number
+  userId: number
+  totalProducts: number
+  totalQuantity: number
+}
+
+/** Réponse de GET /carts/user/{id}. */
+export interface UserCartsResponse {
+  carts: Cart[]
+  total: number
+  skip: number
+  limit: number
+}
+
+/** Réponse de POST /carts/add (le panier créé). */
+export type AddCartResponse = Cart
