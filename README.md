@@ -229,7 +229,7 @@ navigateur (API publique, CORS ouvert) : un cookie `httpOnly` empêcherait ces a
 npm test
 ```
 
-`tests/unit/promotions.spec.ts` couvre les 4 règles de `computeCart` (remise beauté, code
+`tests/unit/promotions.spec.ts` reproduit les 8 scénarios chiffrés du sujet et couvre les 4 règles de `computeCart` (remise beauté, code
 TROYES10, plafond à 25 %, livraison) ainsi que des cas limites (panier vide, quantités à 0,
 code promo invalide ou composé uniquement d’espaces). La couverture est vérifiée avec :
 
