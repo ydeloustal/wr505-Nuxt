@@ -70,6 +70,7 @@ La logique est dans `utils/reviews.ts` (fonctions pures testées avec `tests/fix
   différer de la note en haut de la fiche (champ `rating` de DummyJSON, sans rapport avec les avis).
 - **Démonstration** : DummyJSON ne renvoie que 3 avis par produit. Avec
   `NUXT_PUBLIC_DEMO_REVIEWS=true`, les fiches affichent les 56 avis du jeu de données.
+  Ils sont servis par `/api/demo-reviews`, sans les e-mails : le fichier n'est jamais envoyé au navigateur.
 
 ## Moteur de promotions
 
