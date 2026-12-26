@@ -4,7 +4,8 @@ export default defineConfig({
   test: {
     environment: 'node',
     passWithNoTests: true,
-    include: ['tests/**/*.spec.ts'],
+    // tests/e2e est réservé à Playwright.
+    include: ['tests/unit/**/*.spec.ts'],
     exclude: ['node_modules', '.nuxt', '.output'],
     coverage: {
       provider: 'v8',

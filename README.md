@@ -153,6 +153,20 @@ dédié de 90 % (lignes, branches et fonctions) sur `utils/promotions.ts` :
 la commande échoue si la couverture passe en dessous, ce qui permet à la CI de bloquer une
 régression de tests sur le moteur de promotions.
 
+### Tests de bout en bout
+
+Les tests Playwright (`tests/e2e/`) tournent sur le build de production, en local comme en CI :
+
+```bash
+npx playwright install chromium   # une seule fois
+npm run build
+npm run test:e2e
+```
+
+Pour utiliser le Chrome déjà installé, définir `PLAYWRIGHT_CHANNEL=chrome`. Les appels à DummyJSON
+sont simulés avec `page.route()`. Les éléments sont cherchés par rôle et par libellé
+(`getByRole`, `getByLabel`) : un élément introuvable signale souvent un problème d'accessibilité.
+
 ## Scripts disponibles
 
 | Script | Rôle |
@@ -164,6 +178,7 @@ régression de tests sur le moteur de promotions.
 | `npm run typecheck` | Vérification des types (`nuxt typecheck`) |
 | `npm test` | Tests Vitest |
 | `npm run test:coverage` | Tests avec couverture (`@vitest/coverage-v8`) |
+| `npm run test:e2e` | Tests de bout en bout (Playwright, après `npm run build`) |
 
 ## Conventions Git
 
