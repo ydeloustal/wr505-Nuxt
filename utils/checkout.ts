@@ -5,9 +5,9 @@ import type {
   CheckoutStep,
   ShippingDetails,
   ShippingErrors,
-  ShippingField,
 } from '../types/checkout'
 import type { AuthUser } from '../types/dummyjson'
+import { fieldErrors } from './validation'
 
 export const CHECKOUT_STEPS: ReadonlyArray<{ step: CheckoutStep, label: string }> = [
   { step: 1, label: 'Panier' },
@@ -70,17 +70,7 @@ export const shippingSchema = z.object({
 })
 
 /** Valide les coordonnées : premier message de chaque champ en erreur, dans l'ordre du formulaire. */
-export function validateShipping(details: ShippingDetails): ShippingErrors {
-  const result = shippingSchema.safeParse(details)
-  if (result.success) return {}
-
-  const errors: ShippingErrors = {}
-  for (const issue of result.error.issues) {
-    const field = issue.path[0] as ShippingField
-    errors[field] ??= issue.message
-  }
-  return errors
-}
+export const validateShipping = (details: ShippingDetails): ShippingErrors => fieldErrors(shippingSchema, details)
 
 export const emptyShipping = (): ShippingDetails => ({ fullName: '', address: '', postalCode: '', city: '', phone: '' })
 
