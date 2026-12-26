@@ -21,16 +21,24 @@ export function useReviewFilters(): UseReviewFilters {
 
   const filters = computed(() => parseReviewQuery(route.query))
 
-  const update = (patch: Partial<ReviewFilters>) => {
-    // Les autres paramètres de l'URL sont conservés.
-    const { avis_tri: _sort, avis_notes: _ratings, ...rest } = route.query
-    return router.push({ query: { ...rest, ...toReviewQuery({ ...filters.value, ...patch }) } })
+  // Une navigation est asynchrone : deux clics très rapprochés liraient la même URL et le premier
+  // serait perdu. Chaque changement attend donc la fin du précédent avant de lire l'URL.
+  let lastUpdate: Promise<unknown> = Promise.resolve()
+
+  const update = (change: (current: ReviewFilters) => Partial<ReviewFilters>) => {
+    lastUpdate = lastUpdate.catch(() => undefined).then(() => {
+      // Les autres paramètres de l'URL sont conservés.
+      const { avis_tri: _sort, avis_notes: _ratings, ...rest } = route.query
+      const next = { ...filters.value, ...change(filters.value) }
+      return router.push({ query: { ...rest, ...toReviewQuery(next) } })
+    })
+    return lastUpdate
   }
 
   return {
     filters,
-    setSort: sort => update({ sort }),
-    toggle: rating => update({ ratings: toggleRating(filters.value.ratings, rating) }),
-    reset: () => update({ ratings: [] }),
+    setSort: sort => update(() => ({ sort })),
+    toggle: rating => update(({ ratings }) => ({ ratings: toggleRating(ratings, rating) })),
+    reset: () => update(() => ({ ratings: [] })),
   }
 }
