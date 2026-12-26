@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.0.1] - 2026-12-26
+
+Corrections après relecture des énoncés. Aucun changement visible sur le site.
+
+### Ajouté
+- Tests : les 8 scénarios de promotions du sujet, avec leurs montants exacts.
+- `docs/accessibilite.md` : résultat du parcours manuel au clavier.
+
+### Modifié
+- Types de retour explicites sur tous les composables et les stores.
+
 ## [1.0.0] - 2026-12-26
 
 Fonctionnalités de la semaine 3 : avis clients, tunnel de commande et accessibilité.
