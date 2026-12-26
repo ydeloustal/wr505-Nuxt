@@ -28,6 +28,11 @@
   box-sizing: border-box;
 }
 
+/* L'en-tête est collé en haut : sans cette marge, il masquerait l'élément qui reçoit le focus. */
+html {
+  scroll-padding-top: 8rem;
+}
+
 html,
 body {
   margin: 0;

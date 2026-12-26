@@ -138,6 +138,16 @@ d'historique, donc le bouton « Retour » comme le bouton précédent du navigat
 - DummyJSON renvoie toujours le même id de panier : le numéro de commande le complète avec
   l'horodatage (`CS-51-…`) pour rester distinct d'une commande à l'autre.
 
+### Formulaires accessibles
+
+- `FormField` relie libellé, champ et message d'erreur (`aria-invalid`, `aria-describedby`) et écrit
+  « (obligatoire) » en toutes lettres. `FormErrorSummary` affiche le récapitulatif en haut du
+  formulaire : il reçoit le focus et chaque erreur est un lien vers son champ. Les deux servent à la
+  connexion et au tunnel.
+- La validation passe par des schémas Zod et une seule fonction pure, `fieldErrors` (`utils/validation.ts`).
+- Les erreurs réseau et les identifiants refusés sont annoncés dans un `role="alert"`.
+- Lien « Aller au contenu » en premier élément focusable du site : il place le focus sur le `<main>`.
+
 ## Authentification DummyJSON
 
 La page `/connexion` appelle `POST /auth/login` (compte de démonstration : `emilys` / `emilyspass`).
