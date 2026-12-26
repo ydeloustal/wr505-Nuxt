@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { useAuthStore } from '~~/stores/auth'
+import type { FormErrorLink } from '~~/types/form'
+import { type LoginForm, loginSchema } from '~~/utils/login'
+import { fieldErrors } from '~~/utils/validation'
 
 const auth = useAuthStore()
 const route = useRoute()
@@ -22,8 +25,23 @@ if (auth.isAuthenticated) {
   await navigateTo(redirectTarget.value)
 }
 
+const errors = ref<Partial<Record<keyof LoginForm, string>>>({})
+const summary = ref<{ focus: () => Promise<void> } | null>(null)
+const errorLinks = computed<FormErrorLink[]>(() =>
+  (['username', 'password'] as const).flatMap((name) => {
+    const message = errors.value[name]
+    return message ? [{ fieldId: `login-${name}`, message }] : []
+  }),
+)
+
 const onSubmit = async () => {
   formError.value = null
+  errors.value = fieldErrors(loginSchema, { username: username.value, password: password.value })
+  if (errorLinks.value.length) {
+    summary.value?.focus()
+    return
+  }
+
   submitting.value = true
 
   try {
@@ -53,19 +71,19 @@ useSeoMeta({
       <p class="hint">Compte de démonstration<br><code>emilys / emilyspass</code></p>
 
       <form class="login-form" novalidate @submit.prevent="onSubmit">
-        <label class="field">
-          <span>Identifiant</span>
-          <input v-model="username" type="text" name="username" autocomplete="username" required >
-        </label>
+        <FormErrorSummary ref="summary" :errors="errorLinks" />
 
-        <div class="field">
-          <label for="login-password">Mot de passe</label>
-          <div class="control">
-            <input id="login-password" v-model="password" :type="showPassword ? 'text' : 'password'" name="password" autocomplete="current-password" required >
-            <button type="button" class="toggle" :aria-pressed="showPassword" @click="showPassword = !showPassword">
-              {{ showPassword ? 'Masquer' : 'Afficher' }}
-            </button>
-          </div>
+        <FormField id="login-username" v-slot="{ attrs }" label="Identifiant" :error="errors.username">
+          <input v-model="username" v-bind="attrs" type="text" name="username" autocomplete="username">
+        </FormField>
+
+        <div class="control">
+          <FormField id="login-password" v-slot="{ attrs }" label="Mot de passe" :error="errors.password">
+            <input v-model="password" v-bind="attrs" :type="showPassword ? 'text' : 'password'" name="password" autocomplete="current-password">
+          </FormField>
+          <button type="button" class="toggle" :aria-pressed="showPassword" @click="showPassword = !showPassword">
+            {{ showPassword ? 'Masquer' : 'Afficher' }}
+          </button>
         </div>
 
         <details class="advanced">
@@ -89,6 +107,7 @@ useSeoMeta({
 <style scoped>
 .login-page {
   display: grid;
+  align-content: start;
   justify-items: center;
   padding: 4rem 1.5rem 4rem;
 }
@@ -155,7 +174,7 @@ h1 {
   color: var(--color-text);
 }
 
-.control input {
+.control :deep(input) {
   padding-right: 6rem;
 }
 
@@ -172,7 +191,8 @@ h1 {
 .toggle {
   position: absolute;
   right: 2px;
-  top: 2px;
+  /* Sous la ligne du libellé, au niveau du champ. */
+  top: calc(1.35rem + 0.35rem + 2px);
   min-height: 44px;
   padding: 0 0.75rem;
   border: 0;

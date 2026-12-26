@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { AddCartResponse } from '~~/types/dummyjson'
-import type { CheckoutStep, ShippingErrors, ShippingField } from '~~/types/checkout'
+import type { FormErrorLink } from '~~/types/form'
+import type { CheckoutStep, PaymentMethod, ShippingErrors, ShippingField } from '~~/types/checkout'
 import { useAuthStore } from '~~/stores/auth'
 import { useCartStore } from '~~/stores/cart'
 import {
@@ -84,6 +85,16 @@ const continueFromCart = () => goTo(3)
 
 /* Étape 3 : coordonnées */
 const errors = ref<ShippingErrors>({})
+const summary = ref<{ focus: () => Promise<void> } | null>(null)
+
+const shippingFieldId = (name: ShippingField) => `shipping-${name}`
+
+const shippingErrorLinks = computed<FormErrorLink[]>(() =>
+  FIELDS.flatMap(({ name }) => {
+    const message = errors.value[name]
+    return message ? [{ fieldId: shippingFieldId(name), message }] : []
+  }),
+)
 
 const FIELDS: ReadonlyArray<{ name: ShippingField, label: string, autocomplete: string, type: string, inputmode?: 'numeric' | 'tel' }> = [
   { name: 'fullName', label: 'Nom complet', autocomplete: 'name', type: 'text' },
@@ -106,7 +117,10 @@ watch(step, (current) => {
 
 const submitShipping = () => {
   errors.value = validateShipping(draft.value.shipping)
-  if (Object.keys(errors.value).length) return
+  if (shippingErrorLinks.value.length) {
+    summary.value?.focus()
+    return
+  }
 
   draft.value.shippingConfirmed = true
   save()
@@ -121,11 +135,27 @@ const onShippingInput = () => {
 
 /* Étape 4 : livraison et paiement */
 const submitting = ref(false)
+// Erreur du choix de paiement (récapitulatif) et erreur réseau (région annoncée) : deux cas distincts.
+const paymentError = ref('')
 const orderError = ref('')
+
+const PAYMENT_OPTIONS: ReadonlyArray<{ value: PaymentMethod, label: string }> = [
+  { value: 'card', label: 'Carte' },
+  { value: 'transfer', label: 'Virement' },
+]
+const paymentErrorLinks = computed<FormErrorLink[]>(() =>
+  paymentError.value ? [{ fieldId: 'payment-card', message: paymentError.value }] : [],
+)
+
+const onPaymentChange = () => {
+  paymentError.value = ''
+  save()
+}
 
 const placeOrder = async () => {
   if (!draft.value.payment) {
-    orderError.value = 'Choisissez un mode de paiement.'
+    paymentError.value = 'Choisissez un mode de paiement.'
+    summary.value?.focus()
     return
   }
   if (!auth.user) return
@@ -234,20 +264,26 @@ const finish = () => reset()
       <p class="connected">Connecté en tant que {{ auth.user?.firstName }} {{ auth.user?.lastName }}.</p>
 
       <form class="form" novalidate @submit.prevent="submitShipping">
-        <div v-for="field in FIELDS" :key="field.name" class="field">
-          <label :for="`shipping-${field.name}`">{{ field.label }}</label>
+        <FormErrorSummary ref="summary" :errors="shippingErrorLinks" />
+
+        <FormField
+          v-for="field in FIELDS"
+          :id="shippingFieldId(field.name)"
+          :key="field.name"
+          v-slot="{ attrs }"
+          :label="field.label"
+          :error="errors[field.name]"
+        >
           <input
-            :id="`shipping-${field.name}`"
             v-model="draft.shipping[field.name]"
+            v-bind="attrs"
             :name="field.name"
             :type="field.type"
             :autocomplete="field.autocomplete"
             :inputmode="field.inputmode"
-            required
             @input="onShippingInput"
           >
-          <p v-if="errors[field.name]" class="field-error">{{ errors[field.name] }}</p>
-        </div>
+        </FormField>
 
         <div class="actions">
           <button type="button" class="btn ghost" @click="goTo(1)">Retour</button>
@@ -258,7 +294,9 @@ const finish = () => reset()
 
     <!-- Étape 4 : livraison et paiement -->
     <section v-else-if="step === 4" class="step">
-      <form class="form" @submit.prevent="placeOrder">
+      <form class="form" novalidate @submit.prevent="placeOrder">
+        <FormErrorSummary ref="summary" :errors="paymentErrorLinks" />
+
         <div class="delivery">
           <h2>Livraison standard</h2>
           <p>
@@ -268,16 +306,21 @@ const finish = () => reset()
           <p class="total-line">Total à payer : <strong>{{ formatCurrency(cart.summary.totalCents) }}</strong></p>
         </div>
 
-        <fieldset class="payment">
-          <legend>Mode de paiement (paiement fictif, aucune donnée bancaire demandée)</legend>
-          <label class="choice">
-            <input v-model="draft.payment" type="radio" name="payment" value="card" @change="save">
-            Carte
+        <!-- `radiogroup` : `aria-invalid` et `aria-required` ne sont pas permis sur un simple groupe. -->
+        <fieldset
+          class="payment"
+          role="radiogroup"
+          aria-required="true"
+          :aria-invalid="paymentError ? 'true' : undefined"
+          :aria-describedby="paymentError ? 'payment-error' : undefined"
+        >
+          <legend>Mode de paiement (obligatoire)</legend>
+          <p class="payment-note">Paiement fictif : aucune donnée bancaire n’est demandée.</p>
+          <label v-for="option in PAYMENT_OPTIONS" :key="option.value" class="choice">
+            <input :id="`payment-${option.value}`" v-model="draft.payment" type="radio" name="payment" :value="option.value" @change="onPaymentChange">
+            {{ option.label }}
           </label>
-          <label class="choice">
-            <input v-model="draft.payment" type="radio" name="payment" value="transfer" @change="save">
-            Virement
-          </label>
+          <p v-if="paymentError" id="payment-error" class="order-error">{{ paymentError }}</p>
         </fieldset>
 
         <p class="order-error" role="alert">{{ orderError }}</p>
@@ -410,7 +453,14 @@ h2 {
 }
 
 .qty input {
-  width: 4.5rem;
+  width: 5rem;
+  min-height: 44px;
+  padding: 0 0.6rem;
+  border: 1px solid var(--color-muted);
+  border-radius: var(--radius-sm);
+  background: #fff;
+  font: inherit;
+  color: var(--color-text);
 }
 
 .line-total {
@@ -453,20 +503,6 @@ h2 {
   max-width: 520px;
 }
 
-.field {
-  display: grid;
-  gap: 0.3rem;
-}
-
-.field label {
-  font-weight: 500;
-}
-
-.field input {
-  width: 100%;
-}
-
-.field-error,
 .order-error {
   margin: 0;
   color: var(--color-danger);
@@ -498,6 +534,12 @@ h2 {
 .payment legend {
   padding: 0 0.35rem;
   font-weight: 500;
+}
+
+.payment-note {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--color-muted);
 }
 
 .choice {
