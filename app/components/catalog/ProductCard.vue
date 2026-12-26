@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ProductSummary } from '~~/types/dummyjson'
-import { formatDiscount, formatPrice } from '~~/utils/format'
+import { formatDiscount, formatPrice, formatRating } from '~~/utils/format'
 
 const props = defineProps<{
   product: ProductSummary
@@ -39,7 +39,7 @@ onBeforeUnmount(() => clearTimeout(feedbackTimer))
       <div class="product-info">
         <p class="product-category">{{ product.category }}</p>
         <h2>{{ product.title }}</h2>
-        <span class="rating" :aria-label="`Note : ${product.rating.toFixed(1)} sur 5`">{{ product.rating.toFixed(1) }} sur 5</span>
+        <span class="rating"><span class="sr-only">Note : </span>{{ formatRating(product.rating) }}</span>
       </div>
     </NuxtLink>
 
