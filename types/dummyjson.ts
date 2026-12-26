@@ -1,10 +1,14 @@
-export interface Review {
+/** Avis tel que renvoyé par l'API. L'e-mail est une donnée personnelle : voir `Review`. */
+export interface ReviewResponse {
   rating: number
   comment: string
   date: string
   reviewerName: string
   reviewerEmail: string
 }
+
+/** Avis utilisé dans l'application, sans l'e-mail : l'afficher par erreur ne compile pas. */
+export type Review = Omit<ReviewResponse, 'reviewerEmail'>
 
 export interface ProductDimensions {
   width: number
@@ -35,6 +39,9 @@ export interface Product {
   thumbnail: string
   images: string[]
 }
+
+/** Réponse brute de `GET /products/{id}`, à convertir avec `toProduct` avant tout affichage. */
+export type ProductResponse = Omit<Product, 'reviews'> & { reviews: ReviewResponse[] }
 
 /** Champs nécessaires à la liste du catalogue : évite de charger les avis, images, etc. */
 export type ProductSummary = Pick<
