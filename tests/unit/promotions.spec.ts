@@ -1,6 +1,36 @@
 import { describe, expect, it } from 'vitest'
 import { computeCart, type CartLine } from '../../utils/promotions'
 
+const line = (productId: number, category: string, unitPriceCents: number, quantity: number): CartLine =>
+  ({ productId, category, unitPriceCents, quantity })
+
+// Tableau du sujet (semaine 1), montants en centimes.
+describe('computeCart : les 8 scénarios du sujet', () => {
+  it.each([
+    { n: 1, lines: [line(1, 'beauty', 999, 3)], code: undefined, gross: 2997, beauty: 300, promo: 0, shipping: 490, total: 3187 },
+    { n: 2, lines: [line(1, 'beauty', 1999, 3)], code: 'TROYES10', gross: 5997, beauty: 600, promo: 899, shipping: 490, total: 4988 },
+    { n: 3, lines: [line(1, 'beauty', 3900, 1), line(2, 'groceries', 1500, 1)], code: 'TROYES10', gross: 5400, beauty: 0, promo: 1000, shipping: 490, total: 4890 },
+    { n: 4, lines: [line(1, 'furniture', 8999, 1)], code: 'TROYES10', gross: 8999, beauty: 0, promo: 1000, shipping: 490, total: 8489 },
+    { n: 5, lines: [line(1, 'laptops', 4500, 2)], code: 'TROYES10', gross: 9000, beauty: 0, promo: 1000, shipping: 0, total: 8000 },
+    { n: 6, lines: [line(1, 'beauty', 1250, 4)], code: 'TROYES10', gross: 5000, beauty: 500, promo: 0, shipping: 490, total: 4990 },
+    { n: 7, lines: [line(1, 'groceries', 3000, 2)], code: ' troyes10 ', gross: 6000, beauty: 0, promo: 1000, shipping: 490, total: 5490 },
+    { n: 8, lines: [line(1, 'groceries', 7999, 1)], code: undefined, gross: 7999, beauty: 0, promo: 0, shipping: 490, total: 8489 },
+  ])('scénario $n', ({ lines, code, gross, beauty, promo, shipping, total }) => {
+    const summary = computeCart(lines, code)
+    const amountOf = (id: 'BEAUTY_3' | 'TROYES10') => summary.discounts.find(discount => discount.id === id)?.amountCents ?? 0
+
+    expect(summary.grossCents).toBe(gross)
+    expect(amountOf('BEAUTY_3')).toBe(beauty)
+    expect(amountOf('TROYES10')).toBe(promo)
+    expect(summary.shippingCents).toBe(shipping)
+    expect(summary.totalCents).toBe(total)
+  })
+
+  it('explique le refus du code au scénario 6', () => {
+    expect(computeCart([line(1, 'beauty', 1250, 4)], 'TROYES10').messages).toHaveLength(1)
+  })
+})
+
 describe('computeCart', () => {
   it('applique -10 % sur les lignes beauty dès 3 articles cumulés', () => {
     const lines: CartLine[] = [{ productId: 1, category: 'beauty', unitPriceCents: 1000, quantity: 3 }]

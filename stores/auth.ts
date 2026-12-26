@@ -1,12 +1,23 @@
 import { FetchError } from 'ofetch'
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, type ComputedRef, ref, type Ref } from 'vue'
 import type { AuthLoginResponse, AuthTokens, AuthUser } from '~~/types/dummyjson'
 
 interface AuthFetchOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH'
   body?: Record<string, unknown>
   headers?: Record<string, string>
+}
+
+interface AuthStore {
+  user: Ref<AuthUser | null>
+  isAuthenticated: ComputedRef<boolean>
+  pending: Ref<boolean>
+  error: Ref<string | null>
+  login: (username: string, password: string, expiresInMins?: number) => Promise<void>
+  logout: () => void
+  fetchMe: () => Promise<void>
+  authFetch: <T>(path: string, options?: AuthFetchOptions) => Promise<T>
 }
 
 const ACCESS_TOKEN_COOKIE = 'accessToken'
@@ -18,7 +29,7 @@ const REFRESH_EXPIRES_IN_MINS = 60
 const isUnauthorized = (error: unknown): boolean =>
   error instanceof FetchError && (error.response?.status === 401 || error.statusCode === 401)
 
-export const useAuthStore = defineStore('auth', () => {
+export const useAuthStore = defineStore('auth', (): AuthStore => {
   const { public: { apiBase } } = useRuntimeConfig()
 
   // Cookies : disponibles côté serveur dès la requête, pour charger l'utilisateur sans "flash"
@@ -36,12 +47,12 @@ export const useAuthStore = defineStore('auth', () => {
   // deux utilisateurs différents, contrairement à une variable de module.
   let refreshPromise: Promise<boolean> | null = null
 
-  function setSession(tokens: AuthTokens) {
+  function setSession(tokens: AuthTokens): void {
     accessToken.value = tokens.accessToken
     refreshToken.value = tokens.refreshToken
   }
 
-  function clearSession() {
+  function clearSession(): void {
     accessToken.value = null
     refreshToken.value = null
     user.value = null
@@ -139,7 +150,7 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  function logout() {
+  function logout(): void {
     clearSession()
   }
 

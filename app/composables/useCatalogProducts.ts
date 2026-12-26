@@ -1,3 +1,5 @@
+import type { FetchError } from 'ofetch'
+import type { AsyncData, NuxtError } from '#app'
 import type { Category, ProductsResponse, ProductSummary } from '~~/types/dummyjson'
 
 const SUMMARY_FIELDS = 'id,title,price,rating,discountPercentage,category,thumbnail,stock'
@@ -10,7 +12,7 @@ const SUMMARY_FIELDS = 'id,title,price,rating,discountPercentage,category,thumbn
  * Seule la recherche `q` relance un appel ; la clé en dépend, et Nuxt annule la requête devenue
  * obsolète (`signal`) : une réponse ancienne n'écrase jamais une réponse plus récente.
  */
-export function useCatalogProducts(search: () => string) {
+export function useCatalogProducts(search: () => string): AsyncData<ProductSummary[], NuxtError | undefined> {
   const { public: { apiBase } } = useRuntimeConfig()
 
   return useAsyncData(
@@ -32,7 +34,7 @@ export function useCatalogProducts(search: () => string) {
   )
 }
 
-export function useCatalogCategories() {
+export function useCatalogCategories(): AsyncData<Category[], FetchError | undefined> {
   const { public: { apiBase } } = useRuntimeConfig()
 
   return useFetch<Category[]>('/products/categories', {

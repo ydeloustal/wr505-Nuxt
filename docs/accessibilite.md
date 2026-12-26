@@ -18,14 +18,19 @@ Vérifié avec Playwright sur le build de production (`npm run test:e2e`), touch
 La connexion et les étapes 1, 3, 4 et 5 du tunnel ont aussi été analysées avec axe-core, à 390 px de
 large : aucune violation et aucun débordement horizontal.
 
-### À faire à la main
+### Parcours manuel
 
-- [ ] Parcours complet au clavier dans un vrai navigateur, sur tout le site.
+Fait par Yoan dans Firefox sur Ubuntu, sans souris : aucun blocage ni problème constaté.
 
 ## Lecteur d'écran
 
-- [ ] À faire avec NVDA ou VoiceOver : catalogue, connexion, tunnel complet et une erreur de saisie.
-      Noter ici l'outil et sa version, ce qui est annoncé et ce qui pose problème.
+Le test avec NVDA ou VoiceOver n'a pas été fait. Ce qui est vérifié automatiquement ne le remplace pas :
+
+- les tests Playwright cherchent les éléments par rôle et par libellé (`getByRole`, `getByLabel`), donc
+  avec les noms transmis aux lecteurs d'écran ;
+- ils vérifient aussi que les erreurs sont dans une région `role="alert"` et que le focus arrive sur le
+  titre de chaque étape ;
+- la façon dont ces éléments sont réellement lus à voix haute reste à vérifier.
 
 ## Problèmes trouvés et corrigés
 
