@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { useCartStore } from '~~/stores/cart'
-import type { Product } from '~~/types/dummyjson'
+import type { Product, ProductResponse } from '~~/types/dummyjson'
 import { formatDiscount, formatPrice, formatRating } from '~~/utils/format'
 import { buildProductSeo, getProductImages, getStockState } from '~~/utils/product'
+import { toProduct } from '~~/utils/reviews'
 
 const route = useRoute()
-const { public: { apiBase } } = useRuntimeConfig()
+const { public: { apiBase, demoReviews } } = useRuntimeConfig()
 const productId = computed(() => Number(route.params.id))
 
 const notFound = () =>
@@ -18,7 +19,11 @@ const { data: product, pending, error, refresh } = await useAsyncData<Product>(
     if (!Number.isInteger(id) || id <= 0) throw notFound()
 
     try {
-      return await $fetch<Product>(`/products/${id}`, { baseURL: apiBase })
+      const response = await $fetch<ProductResponse>(`/products/${id}`, { baseURL: apiBase })
+      // Démonstration : DummyJSON ne renvoie que 3 avis par produit, trop peu pour montrer les filtres.
+      if (demoReviews) response.reviews = (await import('~~/tests/fixtures/reviews.json')).default
+      // Les e-mails des auteurs sont retirés ici, avant que Nuxt n'écrive les données dans le HTML.
+      return toProduct(response)
     } catch (cause) {
       // Identifiant inexistant côté API : vraie 404 (rendue aussi côté serveur), pas une page vide.
       if ((cause as { statusCode?: number }).statusCode === 404) throw notFound()
@@ -165,6 +170,8 @@ const addToCart = () => {
         <p v-if="product.tags?.length" class="tags">{{ product.tags.join(' · ') }}</p>
       </div>
     </article>
+
+    <ReviewSection v-if="product" :key="product.id" :reviews="product.reviews" class="reviews-section" />
 
     <RecentlyViewed v-if="product" :exclude-id="product.id" class="recent-section" />
   </main>
@@ -369,6 +376,7 @@ h1 {
   color: var(--color-muted);
 }
 
+.reviews-section,
 .recent-section {
   margin-top: 4rem;
 }

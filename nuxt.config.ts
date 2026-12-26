@@ -6,6 +6,8 @@ export default defineNuxtConfig({
   runtimeConfig: {
     public: {
       apiBase: 'https://dummyjson.com',
+      // NUXT_PUBLIC_DEMO_REVIEWS=true remplace les avis de l'API par tests/fixtures/reviews.json.
+      demoReviews: false,
     },
   },
   css: ['~/assets/css/main.css'],

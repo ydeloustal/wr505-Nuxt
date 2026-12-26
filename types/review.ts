@@ -9,3 +9,10 @@ export interface RatingShare {
 }
 
 export type RatingDistribution = Record<RatingValue, RatingShare>
+
+/** Tri et filtre de la section « Avis clients », tels que lus dans l'URL. */
+export interface ReviewFilters {
+  sort: ReviewSort
+  /** Notes affichées ; une liste vide affiche tous les avis. */
+  ratings: RatingValue[]
+}
