@@ -1,15 +1,70 @@
 # ChampaShop
 
-Boutique fictive construite avec Nuxt 4, Pinia et Vitest. Le projet met en œuvre un catalogue produit, une logique de promotions front-only, et une expérience de navigation compatible SSR et partageable via l’URL.
+Boutique fictive construite avec Nuxt 4, TypeScript et Pinia sur l'API DummyJSON : catalogue, comparateur, avis clients, panier avec promotions et tunnel de commande accessible. Les pages sont rendues côté serveur et leur état est partageable par l’URL.
 
-Site déployé : https://wr505-nuxt.netlify.app/
+## Liens
 
-## Démarrage
+- Site déployé : https://wr505-nuxt.netlify.app/
+- [Rapports Lighthouse](docs/lighthouse/README.md)
+- [Compte rendu d'accessibilité](docs/accessibilite.md)
+- [Notes de version](CHANGELOG.md)
+- Usage de l'IA : [Maxime](docs/ai-usage/maxime.md), [Yoan](docs/ai-usage/yoan.md)
+
+## Installation
+
+Prérequis : Node.js 22 (version utilisée en CI) et npm.
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
+
+Le site est servi sur http://localhost:3000. Aucune variable d'environnement n'est obligatoire :
+
+| Variable | Rôle | Défaut |
+| --- | --- | --- |
+| `NUXT_PUBLIC_API_BASE` | Adresse de l'API | `https://dummyjson.com` |
+| `NUXT_PUBLIC_DEMO_REVIEWS` | `true` : affiche le jeu de 56 avis de démonstration | `false` |
+
+Pour lancer le build de production : `npm run build`, puis `npm run preview`.
+
+## Architecture
+
+| Dossier | Contenu |
+| --- | --- |
+| `app/pages/` | Une page par route : accueil, `/produits`, `/produits/[id]`, `/comparer`, `/panier`, `/connexion`, `/compte`, `/commande` |
+| `app/components/` | Composants, rangés par fonctionnalité (`catalog`, `compare`, `form`, `recently`, `review`) |
+| `app/composables/` | État lié à l'URL ou aux cookies, et chargement des données |
+| `app/middleware/`, `app/plugins/` | Protection des pages privées, chargement de l'utilisateur avant le premier rendu |
+| `stores/` | Stores Pinia : authentification et panier |
+| `utils/` | Logique métier en fonctions pures, sans dépendance à Vue |
+| `types/` | Types partagés, dont les réponses de DummyJSON |
+| `tests/unit/`, `tests/e2e/` | Tests Vitest de `utils/`, parcours Playwright |
+
+Une page lit son état (URL, cookie ou store), appelle DummyJSON, puis confie les calculs à `utils/` :
+les règles métier se testent sans navigateur ni composant.
+
+### Où est gardé l'état
+
+| Donnée | Emplacement | Pourquoi |
+| --- | --- | --- |
+| Filtres du catalogue, tri des avis, produits comparés, étape de commande | URL | Partageable, compatible avec le bouton précédent et le rendu serveur |
+| Panier, sélection du comparateur, vus récemment | Cookies persistants | Lus par le serveur : pas de saut d'affichage au chargement |
+| Coordonnées et paiement choisis | Cookie de session | Conservés au rechargement, effacés à la fermeture du navigateur |
+| Jetons de connexion | Cookies | Utilisateur connu dès le rendu serveur |
+
+## Choix techniques
+
+| Choix | Raison |
+| --- | --- |
+| Cookies plutôt que `localStorage` | `localStorage` n'existe pas côté serveur : le premier affichage serait faux |
+| Prix en centimes entiers | Évite les erreurs d'arrondi des nombres à virgule |
+| Un seul chargement du catalogue, filtré ensuite | DummyJSON ne filtre pas par prix ; le nombre de pages reste exact |
+| Zod pour les formulaires | Règles et messages au même endroit, testables sans la page |
+| Histogramme en SVG écrit à la main | Demandé par le sujet, sans librairie à charger, avec de vrais boutons |
+| API simulée dans les tests de bout en bout | Résultat stable, aucun identifiant envoyé |
+
+Le détail de chaque fonctionnalité est décrit dans les sections suivantes.
 
 ## Catalogue /produits
 
@@ -108,10 +163,8 @@ actuellement connecté (store `stores/auth.ts`) :
 - Les articles ajoutés une fois connecté vont dans `byUser[<id>]` ; se déconnecter fait
   immédiatement réafficher le panier `guest`, désormais vide — le panier du compte disparaît de
   l'écran sans être perdu, il réapparaît à la reconnexion.
-- Le bouton **Valider la commande** de `/panier` exige une connexion : un visiteur déconnecté est
-  redirigé vers `/connexion?redirect=/panier` (le panier invité est conservé, la validation reprend
-  après connexion). Une fois validée, la commande vide le panier du compte et affiche un message de
-  confirmation sur la page.
+- `/panier` mène au tunnel `/commande`, qui exige une connexion : le panier invité est conservé
+  pendant la connexion, puis fusionné.
 
 ## Tunnel de commande /commande
 
@@ -158,7 +211,7 @@ navigateur (API publique, CORS ouvert) : un cookie `httpOnly` empêcherait ces a
 - **Pas de flash de l'état déconnecté** : le plugin `app/plugins/auth.ts` appelle `GET /auth/me`
   avant le premier rendu, côté serveur comme côté client. Le payload Pinia hydraté depuis le
   serveur évite un second appel inutile une fois sur le client.
-- **Middleware `auth`** (`app/middleware/auth.ts`) : protège `/compte` et redirige vers
+- **Middleware `auth`** (`app/middleware/auth.ts`) : protège `/compte` et `/commande`, et redirige vers
   `/connexion?redirect=...`, la page demandée est rouverte après connexion.
 - **Rafraîchissement en single-flight** : `authFetch` (dans `stores/auth.ts`) rejoue tout appel
   authentifié ayant reçu une 401 après un rafraîchissement. La promesse de rafraîchissement est
@@ -225,18 +278,22 @@ si un score d'accessibilité passe sous 95. La CI lance la même commande. Les r
 ## Conventions Git
 
 - Branches protégées : `main` (production) et `develop` (intégration). Pas de push direct ni de force-push.
-- Une branche par fonctionnalité depuis `develop` : `feature/<nom>`, `fix/<nom>`, `chore/<nom>`.
+- Une branche par fonctionnalité depuis `develop` : `feature/<n° d'issue>-<nom>`. Les livraisons passent par
+  `release/vX.Y.Z` et les correctifs urgents par `hotfix/<nom>`, fusionnés dans `main` et `develop`.
 - Commits au format Conventional Commits (`feat:`, `fix:`, `test:`, `chore:`, `docs:`).
 - Toute modification passe par une Pull Request (template fourni) : 1 approbation minimum et CI verte
-  (install, lint, typecheck, test, build) avant merge.
-- Labels : `feature`, `bug`, `bug-prod`, `a11y`, `test`. Milestone : « Semaine 1 ».
+  (install, lint, typecheck, tests, build, Playwright, Lighthouse) avant merge.
+- Labels : `feature`, `bug`, `bug-prod`, `a11y`, `test`. Un milestone par semaine.
 
 ## Répartition des rôles
 
-| Membre | Rôle |
-| --- | --- |
-| Maxime | Première version du catalogue (F1) et moteur de promotions (F4), authentification DummyJSON (F5), panier rattaché au compte et validation de commande, borne de prix fixe du catalogue |
-| Yoan | Setup projet, CI/CD, outillage (étape 0), finalisation du catalogue (F1 : composants, composables, URL source de vérité, stratégie de filtre prix), fiche produit (F2), panier avec plafond de stock et persistance cookie (F3) |
+| Semaine | Maxime | Yoan |
+| --- | --- | --- |
+| 1 (v0.1) | Première version du catalogue (F1) et du moteur de promotions (F4), authentification (F5), panier rattaché au compte, borne de prix fixe, correctif du panier invité perdu à la connexion | Mise en place du projet, CI et outillage, finalisation du catalogue (F1), fiche produit (F2), panier avec stock et cookie (F3) |
+| 2 (v0.2.0) | Page `/comparer` et tableau comparatif (F6) | Sélection du comparateur (F6), produits vus récemment (F7), release |
+| 3 (v1.0.0) | Avis clients et histogramme (F8), test Playwright de la connexion refusée, Lighthouse des pages publiques et seuil en CI | Fusion des paniers, tunnel de commande et formulaires accessibles (F9), test Playwright de la commande, Lighthouse du tunnel, README final, release |
+
+Chaque pull request est relue et approuvée par l'autre membre.
 
 ## Usage de l’IA
 
