@@ -1,4 +1,4 @@
-import { computed, type Ref } from 'vue'
+import { computed, type ComputedRef, type Ref } from 'vue'
 import type { ProductSummary } from '~~/types/dummyjson'
 import {
   ALL_CATEGORIES,
@@ -10,8 +10,15 @@ import {
   type CatalogFilters,
 } from '~~/utils/catalog'
 
+interface UseCatalogView {
+  pagination: ComputedRef<ReturnType<typeof paginate<ProductSummary>>>
+  categoryCounts: ComputedRef<Record<string, number>>
+  categoryTotal: ComputedRef<number>
+  priceCeiling: number
+}
+
 /** Vue dérivée du catalogue : produits filtrés, triés et paginés, plus les données des filtres. */
-export function useCatalogView(products: Ref<ProductSummary[]>, filters: Ref<CatalogFilters>) {
+export function useCatalogView(products: Ref<ProductSummary[]>, filters: Ref<CatalogFilters>): UseCatalogView {
   const sorted = computed(() =>
     sortProducts(filterProducts(products.value, filters.value), filters.value.sortBy, filters.value.order),
   )
