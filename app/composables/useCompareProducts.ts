@@ -1,3 +1,4 @@
+import type { AsyncData, NuxtError } from '#app'
 import type { CompareProduct } from '~~/types/dummyjson'
 
 const COMPARE_FIELDS = [
@@ -30,7 +31,7 @@ export interface CompareResult {
  * Charge les produits à comparer en parallèle. `Promise.allSettled` : l'échec d'un produit
  * n'empêche pas l'affichage des autres, il est seulement signalé (`product: null`).
  */
-export function useCompareProducts(ids: () => number[]) {
+export function useCompareProducts(ids: () => number[]): AsyncData<CompareResult[], NuxtError | undefined> {
   const { public: { apiBase } } = useRuntimeConfig()
 
   return useAsyncData(

@@ -1,10 +1,20 @@
-import { parseCompareIds, toggleCompare } from '~~/utils/compare'
+import type { ComputedRef, Ref } from 'vue'
+import { type CompareToggleResult, parseCompareIds, toggleCompare } from '~~/utils/compare'
 
 export const COMPARE_FULL_MESSAGE = 'Comparateur plein : retirez un produit pour en ajouter un autre'
 
 const COMPARE_COOKIE_MAX_AGE = 60 * 60 * 24 * 30
 
-export const useCompare = () => {
+interface UseCompare {
+  ids: ComputedRef<number[]>
+  message: Ref<string>
+  isSelected: (id: number) => boolean
+  toggle: (id: number) => Promise<CompareToggleResult>
+  replace: (next: number[]) => void
+  clear: () => void
+}
+
+export const useCompare = (): UseCompare => {
   const cookie = useCookie<string | number | null>('compare', {
     default: () => null,
     maxAge: COMPARE_COOKIE_MAX_AGE,

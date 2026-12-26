@@ -1,8 +1,15 @@
+import type { ComputedRef } from 'vue'
 import { parseRecentlyViewedCookie, pushRecentlyViewed } from '~~/utils/recentlyViewed'
 
 const RECENTLY_VIEWED_COOKIE_MAX_AGE = 60 * 60 * 24 * 30
 
-export const useRecentlyViewed = () => {
+interface UseRecentlyViewed {
+  ids: ComputedRef<number[]>
+  record: (id: number) => void
+  clear: () => void
+}
+
+export const useRecentlyViewed = (): UseRecentlyViewed => {
   const cookie = useCookie<string | number | null>('recently_viewed', {
     default: () => null,
     maxAge: RECENTLY_VIEWED_COOKIE_MAX_AGE,

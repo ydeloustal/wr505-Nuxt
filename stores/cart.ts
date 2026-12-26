@@ -1,9 +1,10 @@
 import { defineStore } from 'pinia'
+import type { ComputedRef, Ref } from 'vue'
 import { useAuthStore } from '~~/stores/auth'
 import type { CartItem } from '~~/types/cart'
 import type { UserCartsResponse } from '~~/types/dummyjson'
 import { type CartProductInfo, countAddedFromAccount, describeMerge, mergeCarts, toCartItem } from '~~/utils/cart'
-import { computeCart, type CartLine } from '~~/utils/promotions'
+import { computeCart, type CartLine, type CartSummary } from '~~/utils/promotions'
 
 export type { CartItem }
 
@@ -23,6 +24,30 @@ interface PersistedCart {
 interface CartCookiePayload {
   guest: PersistedCart
   byUser: Record<string, PersistedCart>
+}
+
+/** Produit à ajouter au panier, tel que fourni par le catalogue ou la fiche. */
+interface ProductToAdd {
+  id: number
+  title: string
+  thumbnail?: string
+  category: string
+  price: number
+  stock: number
+}
+
+interface CartStore {
+  items: Ref<CartItem[]>
+  promoCode: Ref<string | undefined>
+  stockMessage: Ref<string | null>
+  mergeMessage: Ref<string | null>
+  summary: ComputedRef<CartSummary>
+  itemCount: ComputedRef<number>
+  addItem: (product: ProductToAdd, quantity?: number) => void
+  setQuantity: (productId: number, quantity: number) => void
+  removeItem: (productId: number) => void
+  setPromoCode: (code: string) => void
+  clearCart: () => void
 }
 
 const CART_COOKIE_MAX_AGE = 60 * 60 * 24 * 30
@@ -55,7 +80,7 @@ const toCartLines = (items: CartItem[]): CartLine[] =>
     quantity,
   }))
 
-export const useCartStore = defineStore('cart', () => {
+export const useCartStore = defineStore('cart', (): CartStore => {
   const auth = useAuthStore()
 
   // On ne persiste que les champs nécessaires au calcul et à l'affichage de la ligne
@@ -192,17 +217,7 @@ export const useCartStore = defineStore('cart', () => {
   const summary = computed(() => computeCart(toCartLines(items.value), promoCode.value))
   const itemCount = computed(() => items.value.reduce((sum, item) => sum + item.quantity, 0))
 
-  function addItem(
-    product: {
-      id: number
-      title: string
-      thumbnail?: string
-      category: string
-      price: number
-      stock: number
-    },
-    quantity = 1,
-  ) {
+  function addItem(product: ProductToAdd, quantity = 1): void {
     const unitPriceCents = Math.round(product.price * 100)
     const existing = items.value.find((item) => item.productId === product.id)
     const currentQuantity = existing?.quantity ?? 0
@@ -234,7 +249,7 @@ export const useCartStore = defineStore('cart', () => {
     persist()
   }
 
-  function setQuantity(productId: number, quantity: number) {
+  function setQuantity(productId: number, quantity: number): void {
     const item = items.value.find((entry) => entry.productId === productId)
     if (!item) return
 
@@ -254,17 +269,17 @@ export const useCartStore = defineStore('cart', () => {
     persist()
   }
 
-  function removeItem(productId: number) {
+  function removeItem(productId: number): void {
     items.value = items.value.filter((item) => item.productId !== productId)
     persist()
   }
 
-  function setPromoCode(code: string) {
+  function setPromoCode(code: string): void {
     promoCode.value = code.trim() || undefined
     persist()
   }
 
-  function clearCart() {
+  function clearCart(): void {
     items.value = []
     promoCode.value = undefined
     stockMessage.value = null
