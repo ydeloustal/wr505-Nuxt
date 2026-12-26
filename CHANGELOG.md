@@ -1,5 +1,30 @@
 # Changelog
 
+## [1.0.0] - 2026-12-26
+
+Fonctionnalités de la semaine 3 : avis clients, tunnel de commande et accessibilité.
+
+### Ajouté
+- F8 : section « Avis clients » sur la fiche produit, avec note moyenne, tri et filtre par notes reflétés dans l'URL sans nouvel appel réseau.
+- F8 : histogramme SVG des notes, cliquable et utilisable au clavier.
+- F9 : tunnel `/commande` en 5 étapes (panier, connexion, coordonnées, livraison et paiement, confirmation), une URL par étape, saisie conservée avec « Retour » et le bouton précédent du navigateur, numéro de commande affiché.
+- F9 : à la connexion, le panier du compte DummyJSON est récupéré et fusionné avec le panier invité, avec un message annoncé.
+- Formulaires accessibles : validation Zod en français, récapitulatif d'erreurs qui reçoit le focus, erreurs reliées aux champs.
+- Lien « Aller au contenu » sur toutes les pages.
+- Tests Playwright (connexion refusée, formulaires, parcours invité jusqu'à la commande) lancés en CI sur le build de production.
+- Rapports Lighthouse dans `docs/lighthouse/` pour les pages publiques et les 5 étapes du tunnel, seuil d'accessibilité de 95 bloquant en CI, et compte rendu `docs/accessibilite.md`.
+- README : installation, architecture, choix techniques et rôles.
+- Seuil de couverture de 90 % propre à `utils/promotions.ts`.
+
+### Modifié
+- Fusion des paniers : un produit présent des deux côtés garde la plus grande quantité, plafonnée au stock, au lieu de la somme.
+- La page `/panier` mène au tunnel de commande ; l'ancienne validation directe est retirée.
+- Les notes sont affichées au format français partout.
+
+### Sécurité
+- L'adresse e-mail des auteurs d'avis est retirée dès la réception de la réponse de l'API : elle n'est jamais écrite dans le HTML.
+- Le jeu d'avis de démonstration est servi sans e-mails par une route serveur : il n'est plus publié dans le JavaScript du site.
+
 ## [0.2.0] - 2026-12-14
 
 Fonctionnalités de la semaine 2 : comparateur et produits vus récemment.
